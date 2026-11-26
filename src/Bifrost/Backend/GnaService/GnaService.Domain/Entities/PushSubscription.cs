@@ -3,7 +3,7 @@ using Shared.Domain.Primitives;
 
 namespace GnaService.Domain.Entities;
 
-public sealed class PushSubscription : Entity<Guid>
+public sealed class PushSubscription : AggregateRoot<Guid>
 {
     private PushSubscription() { }
     public UserId UserId { get; private set; } = null!;
