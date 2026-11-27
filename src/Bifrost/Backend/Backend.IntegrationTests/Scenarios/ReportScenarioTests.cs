@@ -21,7 +21,7 @@ namespace Backend.IntegrationTests.Scenarios;
 
 [Collection("Backend hosts")]
 [Trait("Category", "ExternalIntegration")]
-public sealed class ReportScenarioTests
+public sealed partial class ReportScenarioTests
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web)
     {
@@ -250,10 +250,11 @@ public sealed class ReportScenarioTests
         Assert.True(response.StatusCode == HttpStatusCode.OK, await response.Content.ReadAsStringAsync(token));
     }
 
-    private static async Task<HelpRequestResult> CreateRequestAsync(HttpClient student, Guid sessionId, string question, CancellationToken token)
+    private static async Task<HelpRequestResult> CreateRequestAsync(HttpClient student, Guid sessionId, string question,
+        CancellationToken token, HelpType helpType = HelpType.Digital)
     {
         using var response = await student.PostAsJsonAsync($"/api/students/sessions/{sessionId}/requests",
-            new { Message = question, HelpType = "Digital" }, token);
+            new { Message = question, HelpType = helpType.ToString() }, token);
         return await ReadAsync<HelpRequestResult>(response, HttpStatusCode.Created, token);
     }
 
