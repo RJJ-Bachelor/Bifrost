@@ -81,14 +81,21 @@ public sealed class HelpRequest : AggregateRoot<Guid>
         Changed("FaqLinked", now);
     }
 
-    public void SuggestFaq(Guid faqId, string teacherId, MessageText answer, DateTimeOffset now, MessageText? question = null)
+    public void RegisterFaqSourcesChanged(DateTimeOffset now)
+    {
+        Require(IsFaq, "Only a FAQ can receive more source requests.");
+        Changed("FaqSourcesChanged", now);
+    }
+
+    public void SuggestFaq(Guid faqId, string teacherId, MessageText answer, DateTimeOffset now, MessageText? question = null,
+        bool answerRecorded = false)
     {
         Require(!IsFaq && Status == HelpRequestStatus.AwaitingFaq && FaqAnswerId == faqId,
             "The request is not awaiting this FAQ.");
         if (question is not null) ReviseFaqQuestion(question);
         AddMessage(teacherId, AuthorRole.Teacher, HelpRequestMessageType.FaqAnswer, answer, now);
         Status = HelpRequestStatus.AwaitingConfirmation;
-        Changed("FaqSuggested", now);
+        Changed("FaqSuggested", now, answerRecorded);
     }
 
     public void Reserve(string teacherId, DateTimeOffset now)
@@ -220,8 +227,8 @@ public sealed class HelpRequest : AggregateRoot<Guid>
         if (!IsFaq) FaqAnswerId = null;
     }
 
-    private void Changed(string change, DateTimeOffset now) =>
-        RaiseDomainEvent(new HelpRequestChangedDomainEvent(this, change, now.ToUniversalTime()));
+    private void Changed(string change, DateTimeOffset now, bool faqAnswerRecorded = false) =>
+        RaiseDomainEvent(new HelpRequestChangedDomainEvent(this, change, now.ToUniversalTime(), faqAnswerRecorded));
 
     private static void Require(bool condition, string message)
     {

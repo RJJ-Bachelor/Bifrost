@@ -48,6 +48,16 @@ public sealed class FaqAnswer : AggregateRoot<Guid>
         return faq;
     }
 
+    public bool IncludeSources(IEnumerable<Guid> sourceIds)
+    {
+        var ids = helpRequestIds.Concat(sourceIds).Distinct().Order().ToArray();
+        if (ids.Length is < MinSourceCount or > MaxSourceCount || ids.Contains(Guid.Empty) || ids.Contains(Id))
+            throw new ArgumentException("A generalization requires 2-100 distinct source help requests.");
+        if (helpRequestIds.SequenceEqual(ids)) return false;
+        helpRequestIds = ids;
+        return true;
+    }
+
     public void RecordAnswer(string answer, string teacherId, DateTimeOffset now, string? question = null)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(teacherId);

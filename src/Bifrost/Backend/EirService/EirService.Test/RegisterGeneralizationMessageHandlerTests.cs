@@ -187,6 +187,41 @@ public sealed class RegisterGeneralizationMessageHandlerTests
     }
 
     [Fact]
+    public async Task GrowingAndOutOfOrderSourceListsKeepEveryMemberWithoutDuplicatingTheFaq()
+    {
+        var fixture = new HandlerFixture();
+        await fixture.DeliverAsync(fixture.Payload);
+        var third = Guid.NewGuid();
+        var fourth = Guid.NewGuid();
+        await fixture.DeliverAsync(fixture.Payload with { HelpRequestIds = [.. fixture.Payload.HelpRequestIds, third] });
+        await fixture.DeliverAsync(fixture.Payload with { HelpRequestIds = [.. fixture.Payload.HelpRequestIds, fourth] });
+        await fixture.DeliverAsync(fixture.Payload);
+
+        var faq = Assert.Single(fixture.Faqs.Saved);
+        Assert.Equal(fixture.Payload.HelpRequestIds.Append(third).Append(fourth).Order(), faq.HelpRequestIds);
+        Assert.Equal(3, fixture.Faqs.Commits);
+        Assert.Equal(4, fixture.Apply.Commands.Count);
+    }
+
+    [Fact]
+    public async Task AnsweredGeneralizationReusesTheTeachersQuestionAndAnswerWhenMimirStillHasTheOriginalText()
+    {
+        var fixture = new HandlerFixture();
+        await fixture.DeliverAsync(fixture.Payload);
+        var faq = Assert.Single(fixture.Faqs.Saved);
+        faq.RecordAnswer("Saved answer", "teacher", DateTimeOffset.UtcNow, "Teacher's question");
+
+        await fixture.DeliverAsync(fixture.Payload with { HelpRequestIds = [.. fixture.Payload.HelpRequestIds, Guid.NewGuid()] });
+
+        var applied = fixture.Apply.Commands.Last();
+        Assert.Equal(faq.Id, applied.GeneralizationId);
+        Assert.Equal("Teacher's question", applied.Question);
+        Assert.Equal(new RecordedGeneralizationAnswer("Saved answer", "teacher"), applied.RecordedAnswer);
+        Assert.Equal(3, faq.HelpRequestIds.Count);
+        Assert.Equal("Saved answer", faq.Answer);
+    }
+
+    [Fact]
     public async Task ModuleContractsAndIncomingHandlerResolveInAnIndependentConsumerScope()
     {
         var configuration = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
