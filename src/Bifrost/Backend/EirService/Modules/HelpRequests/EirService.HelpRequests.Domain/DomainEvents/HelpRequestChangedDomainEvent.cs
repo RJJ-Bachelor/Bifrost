@@ -3,5 +3,6 @@ using Shared.Domain.DomainEvents;
 
 namespace EirService.HelpRequests.Domain.DomainEvents;
 
-public sealed record HelpRequestChangedDomainEvent(HelpRequest Request, string Change, DateTimeOffset OccurredAt)
+public sealed record HelpRequestChangedDomainEvent(HelpRequest Request, string Change, DateTimeOffset OccurredAt,
+    bool FaqAnswerRecorded = false)
     : DomainEvent(Guid.NewGuid());
