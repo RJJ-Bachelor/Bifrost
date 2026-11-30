@@ -60,6 +60,7 @@ export class NotificationAlertService {
     if (!sessionId) return false;
 
     if (role === 'teacher') {
+      if (path === `/teacher/sessions/${sessionId}/dashboard`) return true;
       const isTeacherEvent =
         item.eventType === NotificationEventType.HelpRequestCreated ||
         item.eventType === NotificationEventType.StudentMessageAdded ||
@@ -70,6 +71,7 @@ export class NotificationAlertService {
     const isStudentEvent =
       item.eventType === NotificationEventType.HelpRequestStarted ||
       item.eventType === NotificationEventType.HelpRequestAnswered ||
+      item.eventType === NotificationEventType.FaqCreated ||
       item.eventType === NotificationEventType.FaqAnswered;
     return isStudentEvent && path === `/sessions/${sessionId}/queue`;
   }

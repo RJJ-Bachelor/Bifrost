@@ -86,6 +86,18 @@ describe('NotificationAlertService', () => {
     expect(service.notification()).toBeNull();
   });
 
+  it('does not show FaqCreated alert when student is already on the session queue page', () => {
+    currentUrl = '/sessions/session-1/queue';
+    notifications$.next(
+      makeNotification({
+        eventType: NotificationEventType.FaqCreated,
+        message: 'Din hjælpeanmodning indgår nu i et fælles FAQ-spørgsmål.',
+      }),
+    );
+
+    expect(service.notification()).toBeNull();
+  });
+
   it('navigates to student queue and clears alert on goToNotification', () => {
     notifications$.next(makeNotification({sessionId: 'session-1'}));
     service.goToNotification();
@@ -110,5 +122,20 @@ describe('NotificationAlertService', () => {
 
     service.goToNotification();
     expect(navigateByUrlSpy).toHaveBeenCalledWith('/teacher/sessions/session-42');
+  });
+
+  it('does not show alert when teacher is on the session dashboard', () => {
+    roleSignal.set('teacher');
+    currentUrl = '/teacher/sessions/session-42/dashboard';
+
+    notifications$.next(
+      makeNotification({
+        sessionId: 'session-42',
+        eventType: NotificationEventType.HelpRequestCreated,
+        message: 'Ny hjælpeanmodning',
+      }),
+    );
+
+    expect(service.notification()).toBeNull();
   });
 });
