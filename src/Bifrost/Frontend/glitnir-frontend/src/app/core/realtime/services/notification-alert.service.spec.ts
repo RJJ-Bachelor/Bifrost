@@ -86,6 +86,18 @@ describe('NotificationAlertService', () => {
     expect(service.notification()).toBeNull();
   });
 
+  it('does not show FaqCreated alert when student is already on the session queue page', () => {
+    currentUrl = '/sessions/session-1/queue';
+    notifications$.next(
+      makeNotification({
+        eventType: NotificationEventType.FaqCreated,
+        message: 'Din hjælpeanmodning indgår nu i et fælles FAQ-spørgsmål.',
+      }),
+    );
+
+    expect(service.notification()).toBeNull();
+  });
+
   it('navigates to student queue and clears alert on goToNotification', () => {
     notifications$.next(makeNotification({sessionId: 'session-1'}));
     service.goToNotification();

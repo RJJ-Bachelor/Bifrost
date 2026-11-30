@@ -70,6 +70,7 @@ export class NotificationAlertService {
     const isStudentEvent =
       item.eventType === NotificationEventType.HelpRequestStarted ||
       item.eventType === NotificationEventType.HelpRequestAnswered ||
+      item.eventType === NotificationEventType.FaqCreated ||
       item.eventType === NotificationEventType.FaqAnswered;
     return isStudentEvent && path === `/sessions/${sessionId}/queue`;
   }
