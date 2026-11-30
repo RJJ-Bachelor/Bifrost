@@ -123,4 +123,19 @@ describe('NotificationAlertService', () => {
     service.goToNotification();
     expect(navigateByUrlSpy).toHaveBeenCalledWith('/teacher/sessions/session-42');
   });
+
+  it('does not show alert when teacher is on the session dashboard', () => {
+    roleSignal.set('teacher');
+    currentUrl = '/teacher/sessions/session-42/dashboard';
+
+    notifications$.next(
+      makeNotification({
+        sessionId: 'session-42',
+        eventType: NotificationEventType.HelpRequestCreated,
+        message: 'Ny hjælpeanmodning',
+      }),
+    );
+
+    expect(service.notification()).toBeNull();
+  });
 });
