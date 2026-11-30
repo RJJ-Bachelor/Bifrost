@@ -26,7 +26,7 @@
     </div>
 
     @if (sessions.isLoading()) {
-      <p class="state-message">Indlæser sessioner...</p>
+      <p class="state-message state-message--loading">Indlæser sessioner...</p>
     } @else if (sessions.error()) {
       <p class="state-message">Kunne ikke hente sessioner.</p>
     } @else {

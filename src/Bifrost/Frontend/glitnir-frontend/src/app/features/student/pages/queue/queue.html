@@ -51,7 +51,7 @@
               (closed)="closeChat()"
             />
           } @else {
-            <p class="state-message">Indlæser samtale...</p>
+            <p class="state-message state-message--loading">Indlæser samtale...</p>
           }
         }
       </bifrost-card>
@@ -76,7 +76,7 @@
       Behold min plads
     </button>
     <button class="btn btn--danger" [disabled]="cancelling()" (click)="confirmCancel()">
-      {{ cancelling() ? 'Forlader...' : 'Forlad køen' }}
+      {{ showCancelling() ? 'Forlader...' : 'Forlad køen' }}
     </button>
   </div>
 </bifrost-dialog>

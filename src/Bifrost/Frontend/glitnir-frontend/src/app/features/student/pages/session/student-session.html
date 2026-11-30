@@ -44,7 +44,7 @@
 
   <bifrost-card title="FAQ - Tjek her før du spørger...">
     @if (faq.isLoading()) {
-      <p class="state-message">Indlæser FAQ...</p>
+      <p class="state-message state-message--loading">Indlæser FAQ...</p>
     } @else if (faq.error()) {
       <p class="state-message">Kunne ikke hente FAQ.</p>
     } @else {
@@ -55,7 +55,7 @@
   <div class="session-columns">
     <bifrost-card title="Dine spørgsmål">
       @if (requests.isLoading()) {
-        <p class="state-message">Indlæser spørgsmål...</p>
+        <p class="state-message state-message--loading">Indlæser spørgsmål...</p>
       } @else if (requests.error()) {
         <p class="state-message">Kunne ikke hente spørgsmål.</p>
       } @else {
@@ -94,7 +94,6 @@
       (closed)="closeRequestDialog()"
     />
   } @else {
-    <p class="state-message">Indlæser samtale...</p>
+    <p class="state-message state-message--loading">Indlæser samtale...</p>
   }
 </bifrost-dialog>
-

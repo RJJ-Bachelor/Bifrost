@@ -46,7 +46,7 @@
           [disabled]="queue.value().unreservedWaitingCount === 0 || taking()"
           (click)="takeNext()"
         >
-          {{ taking() ? 'Henter...' : 'Tag næste i køen' }}
+          {{ showTaking() ? 'Henter...' : 'Tag næste i køen' }}
         </button>
       }
     </div>
@@ -54,7 +54,7 @@
 
   <bifrost-card title="FAQ">
     @if (faqs.isLoading()) {
-      <p class="state-message">Indlæser FAQ...</p>
+      <p class="state-message state-message--loading">Indlæser FAQ...</p>
     } @else if (faqs.error()) {
       <p class="state-message">Kunne ikke hente FAQ.</p>
     } @else {
@@ -91,7 +91,7 @@
 
     <bifrost-card title="FAQ-Arkivet">
       @if (archives.isLoading()) {
-        <p class="state-message">Indlæser arkiv...</p>
+        <p class="state-message state-message--loading">Indlæser arkiv...</p>
       } @else if (archives.error()) {
         <p class="state-message">Kunne ikke hente arkiv.</p>
       } @else {
