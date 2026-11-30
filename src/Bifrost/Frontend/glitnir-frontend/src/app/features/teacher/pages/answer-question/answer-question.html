@@ -45,7 +45,9 @@
           [editable]="true"
           [busy]="busy()"
           [error]="actionError()"
+          cancelLabel="Læg tilbage i køen"
           (answered)="submitFaqAnswer($event)"
+          (cancelRequested)="cancel()"
         />
       </bifrost-card>
     } @else if (viewState() === 'physical-prepare' && request.value(); as detail) {

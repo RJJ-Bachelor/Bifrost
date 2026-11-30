@@ -42,6 +42,16 @@
     <p class="form-error">{{ error() }}</p>
   }
   <div class="form-actions">
+    @if (cancelLabel(); as label) {
+      <button
+        class="btn btn--secondary"
+        type="button"
+        [disabled]="busy()"
+        (click)="cancelRequested.emit()"
+      >
+        {{ label }}
+      </button>
+    }
     <button
       class="btn btn--primary"
       type="button"

@@ -24,8 +24,10 @@ export class FaqCard {
   readonly editable = input(false);
   readonly busy = input(false);
   readonly error = input<string | null>(null);
+  readonly cancelLabel = input<string | null>(null);
 
   readonly answered = output<FaqAnswerSubmission>();
+  readonly cancelRequested = output<void>();
 
   private readonly questionInput = viewChild<ElementRef<HTMLInputElement>>('questionInput');
 
