@@ -6,6 +6,7 @@ import {AuthApi} from '../../../../core/auth/services/auth-api';
 import {PushNotificationService} from '../../../../core/pwa/services/push-notification.service';
 import {PwaService} from '../../../../core/pwa/services/pwa.service';
 import {Dialog} from '../../../../shared/components/dialog/dialog';
+import {delayedSignal} from '../../../../shared/utils/delayed-signal';
 
 type TransferStep = 'choose' | 'share' | 'import';
 
@@ -62,6 +63,7 @@ export class SettingsDialog {
   });
 
   protected readonly importLoading = signal(false);
+  protected readonly showImportLoading = delayedSignal(this.importLoading);
   protected readonly importError = linkedSignal<boolean, string | null>({
     source: () => this.open(),
     computation: () => null,
