@@ -13,6 +13,6 @@
     Læg tilbage i køen
   </button>
   <button class="btn btn--primary" [disabled]="busy()" (click)="start.emit()">
-    {{ busy() ? 'Starter...' : 'Klar til at hjælpe' }}
+    {{ showBusy() ? 'Starter...' : 'Klar til at hjælpe' }}
   </button>
 </div>

@@ -1,5 +1,6 @@
 import { Component, computed, inject, input, linkedSignal, output, signal, untracked } from '@angular/core';
 import { Dialog } from '../../../../../../shared/components/dialog/dialog';
+import { delayedSignal } from '../../../../../../shared/utils/delayed-signal';
 import { SessionApi, type Session } from '../../../../../session';
 
 @Component({
@@ -30,6 +31,7 @@ export class SessionSettingsDialog {
   });
 
   protected readonly renaming = signal(false);
+  protected readonly showRenaming = delayedSignal(this.renaming);
   protected readonly renameError = linkedSignal<boolean, string | null>({
     source: () => this.open(),
     computation: () => null,

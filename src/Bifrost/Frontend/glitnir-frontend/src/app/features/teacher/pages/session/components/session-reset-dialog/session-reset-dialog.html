@@ -21,7 +21,7 @@
       [disabled]="clearing()"
       (click)="onConfirm()"
     >
-      {{ clearing() ? 'Rydder...' : 'Ryd sessionsdata' }}
+      {{ showClearing() ? 'Rydder...' : 'Ryd sessionsdata' }}
     </button>
   </div>
 </bifrost-dialog>

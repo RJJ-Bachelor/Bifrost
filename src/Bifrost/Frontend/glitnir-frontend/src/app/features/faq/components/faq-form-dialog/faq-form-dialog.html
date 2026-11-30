@@ -20,7 +20,7 @@
         class="btn btn--primary"
         [disabled]="faqForm().invalid() || submitting()"
       >
-        {{ submitting() ? 'Gemmer...' : 'Gem' }}
+        {{ showSubmitting() ? 'Gemmer...' : 'Gem' }}
       </button>
     </div>
   </form>

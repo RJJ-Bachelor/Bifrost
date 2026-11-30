@@ -29,7 +29,7 @@
       [disabled]="title().trim().length === 0 || archiving()"
       (click)="onConfirm()"
     >
-      {{ archiving() ? 'Arkiverer...' : 'Arkiver' }}
+      {{ showArchiving() ? 'Arkiverer...' : 'Arkiver' }}
     </button>
   </div>
 </bifrost-dialog>

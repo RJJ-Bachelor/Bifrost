@@ -21,7 +21,7 @@
       [disabled]="deleting()"
       (click)="onConfirm()"
     >
-      {{ deleting() ? 'Sletter...' : 'Slet session' }}
+      {{ showDeleting() ? 'Sletter...' : 'Slet session' }}
     </button>
   </div>
 </bifrost-dialog>

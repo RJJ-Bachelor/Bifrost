@@ -1,5 +1,6 @@
 import { Component, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { Dialog } from '../../../../../../shared/components/dialog/dialog';
+import { delayedSignal } from '../../../../../../shared/utils/delayed-signal';
 import { SessionApi } from '../../../../../session';
 
 @Component({
@@ -18,6 +19,7 @@ export class SessionDeleteDialog {
   readonly cancelled = output<void>();
 
   protected readonly deleting = signal(false);
+  protected readonly showDeleting = delayedSignal(this.deleting);
   protected readonly error = linkedSignal<boolean, string | null>({
     source: () => this.open(),
     computation: () => null,

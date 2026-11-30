@@ -1,5 +1,6 @@
 import { Component, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { Dialog } from '../../../../../../shared/components/dialog/dialog';
+import { delayedSignal } from '../../../../../../shared/utils/delayed-signal';
 import { SessionApi } from '../../../../../session';
 
 @Component({
@@ -25,6 +26,7 @@ export class ArchiveConfirmDialog {
   });
 
   protected readonly archiving = signal(false);
+  protected readonly showArchiving = delayedSignal(this.archiving);
   protected readonly error = linkedSignal<boolean, string | null>({
     source: () => this.open(),
     computation: () => null,

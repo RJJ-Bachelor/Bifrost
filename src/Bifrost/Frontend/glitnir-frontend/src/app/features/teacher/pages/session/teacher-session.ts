@@ -7,6 +7,7 @@ import { RealtimeHub } from '../../../../core/realtime/services/realtime-hub';
 import { Card } from '../../../../shared/components/card/card';
 import { StatTile } from '../../../../shared/components/stat-tile/stat-tile';
 import { StatusDialog } from '../../../../shared/components/status-dialog/status-dialog';
+import { delayedSignal } from '../../../../shared/utils/delayed-signal';
 import {
   FaqApi,
   FaqArchiveList,
@@ -68,6 +69,7 @@ export class TeacherSession {
   });
   protected readonly myReservedRequestId = computed(() => this.queue.value().myReservedRequestId);
   protected readonly taking = signal(false);
+  protected readonly showTaking = delayedSignal(this.taking);
   protected readonly takeError = signal<string | null>(null);
 
   protected readonly statistics = this.sessionApi.getTeacherStatistics(() => this.id());

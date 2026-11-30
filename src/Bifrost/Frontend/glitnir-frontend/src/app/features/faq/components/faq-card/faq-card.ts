@@ -7,6 +7,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { delayedSignal } from '../../../../shared/utils/delayed-signal';
 
 export interface FaqAnswerSubmission {
   text: string;
@@ -28,6 +29,8 @@ export class FaqCard {
 
   readonly answered = output<FaqAnswerSubmission>();
   readonly cancelRequested = output<void>();
+
+  protected readonly showBusy = delayedSignal(this.busy);
 
   private readonly questionInput = viewChild<ElementRef<HTMLInputElement>>('questionInput');
 

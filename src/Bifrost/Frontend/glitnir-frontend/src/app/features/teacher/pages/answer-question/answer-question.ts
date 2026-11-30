@@ -3,6 +3,7 @@ import { Router } from '@angular/router';
 import { Observable } from 'rxjs';
 import { Topbar } from '../../../../core/layout/topbar/topbar';
 import { Card } from '../../../../shared/components/card/card';
+import { delayedSignal } from '../../../../shared/utils/delayed-signal';
 import { HelpRequestApi } from '../../../help-request';
 import { SessionApi } from '../../../session';
 import { type FaqAnswerSubmission, FaqCard } from '../../../faq';
@@ -55,6 +56,8 @@ export class AnswerQuestion {
     if (detail.status === 'active') return 'physical-active';
     return 'physical-prepare';
   });
+
+  protected readonly showLoading = delayedSignal(computed(() => this.viewState() === 'loading'));
 
   protected readonly sessionTitle = computed(() => this.session.value()?.title ?? '');
 

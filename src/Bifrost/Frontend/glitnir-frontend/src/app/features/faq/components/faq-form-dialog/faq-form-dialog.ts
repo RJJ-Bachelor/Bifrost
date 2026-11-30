@@ -1,6 +1,7 @@
 import { Component, computed, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { FormField, form, validate } from '@angular/forms/signals';
 import { Dialog } from '../../../../shared/components/dialog/dialog';
+import { delayedSignal } from '../../../../shared/utils/delayed-signal';
 import { FaqApi } from '../../services/faq-api';
 
 interface FaqFormModel {
@@ -53,6 +54,7 @@ export class FaqFormDialog {
   });
 
   protected readonly submitting = signal(false);
+  protected readonly showSubmitting = delayedSignal(this.submitting);
   protected readonly error = signal<string | null>(null);
 
   protected onCancel(): void {

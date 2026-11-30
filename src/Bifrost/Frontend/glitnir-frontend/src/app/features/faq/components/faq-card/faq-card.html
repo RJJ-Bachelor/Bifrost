@@ -58,7 +58,7 @@
       [disabled]="busy() || answerDraft().trim().length === 0"
       (click)="submitAnswer()"
     >
-      {{ busy() ? 'Sender...' : 'Send og afslut' }}
+      {{ showBusy() ? 'Sender...' : 'Send og afslut' }}
     </button>
   </div>
 }
