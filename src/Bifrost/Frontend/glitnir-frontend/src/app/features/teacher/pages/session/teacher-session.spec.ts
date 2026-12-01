@@ -46,6 +46,8 @@ describe('TeacherSession', () => {
       title: 'SWBAD',
       currentGeneration: 1,
       lastClearedAtUtc: null,
+      code: 'STUD-123',
+      teacherCode: 'TEACH-456',
     });
     const statisticsResource = fakeResource({
       physicalCount: 0,

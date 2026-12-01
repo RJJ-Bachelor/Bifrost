@@ -13,7 +13,8 @@ import {
   SessionCreateForm,
   SessionJoinForm,
   SessionList,
-  type Session,
+  type SessionDetail,
+  type SessionListItem,
 } from '../../../session';
 
 @Component({
@@ -47,7 +48,7 @@ export class TeacherSessions {
   protected readonly createDialogOpen = signal(false);
   protected readonly createError = signal<string | null>(null);
   protected readonly createSuccess = signal(false);
-  protected readonly createdSession = signal<Session | null>(null);
+  protected readonly createdSession = signal<SessionDetail | null>(null);
 
   protected readonly createSuccessMessage = computed(
     () => `Sessionen "${this.createdSession()?.title ?? ''}" er oprettet.`,
@@ -79,7 +80,7 @@ export class TeacherSessions {
     this.createSuccess.set(false);
   }
 
-  protected navigateToSession(session: Session): void {
+  protected navigateToSession(session: SessionListItem): void {
     this.router.navigate(['sessions', session.id], {
       relativeTo: this.route,
     });

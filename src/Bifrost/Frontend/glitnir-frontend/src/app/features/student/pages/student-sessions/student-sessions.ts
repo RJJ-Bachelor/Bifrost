@@ -9,7 +9,7 @@ import {
   SessionApi,
   SessionJoinForm,
   SessionList,
-  type Session,
+  type SessionListItem,
 } from '../../../session';
 import { SettingsDialog } from '../../../settings';
 import { WelcomeDialog } from '../../components/welcome-dialog/welcome-dialog';
@@ -66,7 +66,7 @@ export class StudentSessions {
     this.transferSuccess.set(false);
   }
 
-  protected navigateToSession(session: Session): void {
+  protected navigateToSession(session: SessionListItem): void {
     this.router.navigate(['sessions', session.id], {
       relativeTo: this.route,
     });

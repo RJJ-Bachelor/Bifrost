@@ -1,23 +1,21 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
-import { Session } from '../../session.model';
+import { SessionListItem } from '../../session.model';
 import { SessionList } from './session-list';
 
 interface SessionListInternals {
   showWaiting: () => boolean;
 }
 
-function makeSession(overrides: Partial<Session> = {}): Session {
+function makeSession(overrides: Partial<SessionListItem> = {}): SessionListItem {
   return {
     id: 'session-1',
     title: 'SWBAD-26',
-    currentGeneration: 1,
-    lastClearedAtUtc: null,
     ...overrides,
   };
 }
 
 describe('SessionList', () => {
-  function setup(sessions: Session[]): {
+  function setup(sessions: SessionListItem[]): {
     fixture: ComponentFixture<SessionList>;
     component: SessionListInternals;
   } {
