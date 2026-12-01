@@ -32,7 +32,7 @@ export class MessageForm {
     );
   });
 
-  protected onSubmit(event: Event): void {
+  protected submit(event: Event): void {
     event.preventDefault();
     if (this.messageForm().invalid()) return;
 

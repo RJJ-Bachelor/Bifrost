@@ -6,7 +6,7 @@ interface ComponentAccess {
   visibleMessages: () => HelpRequestMessage[];
   draft: () => string;
   setDraft: (value: string) => void;
-  onSubmit: (event: Event) => void;
+  submit: (event: Event) => void;
   submitDraft: () => void;
 }
 
@@ -116,13 +116,13 @@ describe('Chat', () => {
     });
   });
 
-  describe('onSubmit', () => {
+  describe('submit', () => {
     it('prevents the default form submission and delegates to submitDraft', () => {
       const { component, sent } = setup();
       component.setDraft('Hej');
 
       const preventDefault = vi.fn();
-      component.onSubmit({ preventDefault } as unknown as Event);
+      component.submit({ preventDefault } as unknown as Event);
 
       expect(preventDefault).toHaveBeenCalled();
       expect(sent).toEqual(['Hej']);
