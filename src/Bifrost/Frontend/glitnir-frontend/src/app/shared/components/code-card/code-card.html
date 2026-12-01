@@ -1,0 +1,22 @@
+<button
+  type="button"
+  class="surface-box code-card"
+  [class.code-card--lg]="size() === 'lg'"
+  [disabled]="loading() || !code()"
+  (click)="copy()"
+>
+  <span class="code-card__label">{{ label() }}</span>
+  <span
+    class="code-card__value"
+    [class.code-card__value--pending]="loading()"
+  >
+    {{ loading() ? '···' : (code() || '—') }}
+  </span>
+  <span
+    class="code-card__hint"
+    [class.code-card__hint--copied]="copied()"
+  >
+    <span class="icon-mask code-card__icon" aria-hidden="true"></span>
+    <span>{{ copied() ? 'Kopieret!' : 'Tryk for at kopiere' }}</span>
+  </span>
+</button>
