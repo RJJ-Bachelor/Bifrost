@@ -72,12 +72,14 @@ export class TeacherSessions {
     this.createDialogOpen.set(true);
     this.createError.set(null);
     this.createSuccess.set(false);
+    this.createdSession.set(null);
   }
 
   protected closeCreateDialog(): void {
     this.createDialogOpen.set(false);
     this.createError.set(null);
     this.createSuccess.set(false);
+    this.createdSession.set(null);
   }
 
   protected navigateToSession(session: SessionListItem): void {
@@ -127,5 +129,6 @@ export class TeacherSessions {
 
   protected closeSuccessDialog(): void {
     this.createSuccess.set(false);
+    this.createdSession.set(null);
   }
 }
