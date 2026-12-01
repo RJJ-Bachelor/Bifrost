@@ -12,6 +12,13 @@
           <p class="state-message">Indlæser spørgsmål...</p>
         </bifrost-card>
       }
+    } @else if (viewState() === 'cancelled') {
+      <bifrost-card title="Annulleret">
+        <p class="state-message">Spørgsmålet blev annulleret.</p>
+        <div class="form-actions">
+          <button class="btn btn--primary" (click)="backToSession()">Tilbage til session</button>
+        </div>
+      </bifrost-card>
     } @else if (viewState() === 'closed') {
       <bifrost-card title="Afsluttet">
         <p class="state-message">Spørgsmålet er afsluttet.</p>
