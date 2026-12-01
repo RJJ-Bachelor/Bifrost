@@ -33,6 +33,8 @@ self.addEventListener('push', (event) => {
 });
 
 function getTargetPath(data) {
+  // Keep eventType string literals in sync with NotificationEventType in
+  // src/app/core/realtime/notification.model.ts (service workers cannot import TS modules).
   const isTeacher =
     typeof data?.role === 'string'
       ? data.role === 'teacher'

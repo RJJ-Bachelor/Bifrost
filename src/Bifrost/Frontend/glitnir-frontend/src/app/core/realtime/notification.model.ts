@@ -1,3 +1,5 @@
+// Keep member values in sync with public/sw.js (getTargetPath), which duplicates these
+// strings because service workers cannot import TypeScript modules.
 export enum NotificationEventType {
   Unknown = 'Unknown',
   HelpRequestCreated = 'HelpRequestCreated',
