@@ -1,11 +1,13 @@
-import { Component, OnDestroy, input, linkedSignal } from '@angular/core';
+import { Component, DestroyRef, inject, input, linkedSignal } from '@angular/core';
 
 @Component({
   selector: 'bifrost-code-card',
   templateUrl: './code-card.html',
   styleUrl: './code-card.scss',
 })
-export class CodeCard implements OnDestroy {
+export class CodeCard {
+  private readonly destroyRef = inject(DestroyRef);
+
   readonly label = input.required<string>();
   readonly code = input<string | null | undefined>(null);
   readonly loading = input(false);
@@ -17,6 +19,14 @@ export class CodeCard implements OnDestroy {
   });
 
   private resetTimer: ReturnType<typeof setTimeout> | null = null;
+
+  constructor() {
+    this.destroyRef.onDestroy(() => {
+      if (this.resetTimer) {
+        clearTimeout(this.resetTimer);
+      }
+    });
+  }
 
   protected async copy(): Promise<void> {
     const value = this.code();
@@ -39,11 +49,5 @@ export class CodeCard implements OnDestroy {
       this.copied.set(false);
       this.resetTimer = null;
     }, 2000);
-  }
-
-  ngOnDestroy(): void {
-    if (this.resetTimer) {
-      clearTimeout(this.resetTimer);
-    }
   }
 }
