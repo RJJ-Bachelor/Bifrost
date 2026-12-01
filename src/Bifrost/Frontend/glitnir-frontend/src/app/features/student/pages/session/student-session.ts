@@ -95,7 +95,7 @@ export class StudentSession {
     this.router.navigate(['queue'], { relativeTo: this.route });
   }
 
-  protected onQuestionSelected(request: HelpRequest): void {
+  protected openQuestion(request: HelpRequest): void {
     if (request.status === 'completedByDigital') {
       this.selectedRequest.set(request);
       return;
@@ -110,7 +110,7 @@ export class StudentSession {
     this.sendError.set(null);
   }
 
-  protected onMessageSent(text: string): void {
+  protected sendMessage(text: string): void {
     const request = this.selectedRequest();
     if (request === null || this.sendingMessage()) return;
 
@@ -132,11 +132,11 @@ export class StudentSession {
     });
   }
 
-  protected onArchiveSelected(archive: SessionGeneration): void {
+  protected openArchive(archive: SessionGeneration): void {
     this.router.navigate(['archives', archive.id], { relativeTo: this.route });
   }
 
-  protected onQuestionSubmitted(message: string): void {
+  protected submitQuestion(message: string): void {
     if (this.submitting()) return;
 
     this.submitting.set(true);

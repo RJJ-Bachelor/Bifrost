@@ -28,7 +28,7 @@
         <div class="join-area join-area--centered">
           <bifrost-session-join-form
             [error]="joinError()"
-            (joined)="onJoin($event)"
+            (joined)="joinSession($event)"
           />
         </div>
         <p class="state-message">
@@ -52,7 +52,7 @@
   <bifrost-session-join-form
     [error]="joinError()"
     [showCancel]="true"
-    (joined)="onJoin($event)"
+    (joined)="joinSession($event)"
     (cancelled)="closeDialog()"
   />
 </bifrost-dialog>

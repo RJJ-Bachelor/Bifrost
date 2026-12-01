@@ -147,9 +147,9 @@ describe('StudentSession', () => {
     );
   });
 
-  describe('onQuestionSelected', () => {
+  describe('openQuestion', () => {
     type ComponentAccess = {
-      onQuestionSelected: (request: HelpRequest) => void;
+      openQuestion: (request: HelpRequest) => void;
       selectedRequest: () => HelpRequest | null;
     };
 
@@ -158,7 +158,7 @@ describe('StudentSession', () => {
       const component = fixture.componentInstance as unknown as ComponentAccess;
       const request = makeRequestWith('completedByDigital', 'digital');
 
-      component.onQuestionSelected(request);
+      component.openQuestion(request);
 
       expect(component.selectedRequest()).toBe(request);
       expect(routerMock.navigate).not.toHaveBeenCalled();
@@ -168,7 +168,7 @@ describe('StudentSession', () => {
       const { fixture } = setup(0);
       const component = fixture.componentInstance as unknown as ComponentAccess;
 
-      component.onQuestionSelected(makeRequestWith('pending', 'physical'));
+      component.openQuestion(makeRequestWith('pending', 'physical'));
 
       expect(routerMock.navigate).toHaveBeenCalledWith(['queue'], expect.anything());
     });
@@ -177,7 +177,7 @@ describe('StudentSession', () => {
       const { fixture } = setup(0);
       const component = fixture.componentInstance as unknown as ComponentAccess;
 
-      component.onQuestionSelected(makeRequestWith('active', 'physical'));
+      component.openQuestion(makeRequestWith('active', 'physical'));
 
       expect(routerMock.navigate).toHaveBeenCalledWith(['queue'], expect.anything());
     });
@@ -186,7 +186,7 @@ describe('StudentSession', () => {
       const { fixture } = setup(0);
       const component = fixture.componentInstance as unknown as ComponentAccess;
 
-      component.onQuestionSelected(makeRequestWith('awaitingConfirmation', 'digital'));
+      component.openQuestion(makeRequestWith('awaitingConfirmation', 'digital'));
 
       expect(routerMock.navigate).toHaveBeenCalledWith(['queue'], expect.anything());
     });
@@ -195,7 +195,7 @@ describe('StudentSession', () => {
       const { fixture } = setup(0);
       const component = fixture.componentInstance as unknown as ComponentAccess;
 
-      component.onQuestionSelected(makeRequestWith('completedByPhysical', 'physical'));
+      component.openQuestion(makeRequestWith('completedByPhysical', 'physical'));
 
       expect(component.selectedRequest()).toBeNull();
       expect(routerMock.navigate).not.toHaveBeenCalled();

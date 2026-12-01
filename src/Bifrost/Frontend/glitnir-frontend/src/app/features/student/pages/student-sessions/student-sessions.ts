@@ -72,7 +72,7 @@ export class StudentSessions {
     });
   }
 
-  protected onJoin(code: string): void {
+  protected joinSession(code: string): void {
     if (this.submitting()) return;
 
     this.submitting.set(true);

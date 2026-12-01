@@ -37,7 +37,7 @@
       <bifrost-message-form
         [submitting]="submitting()"
         [error]="submitError()"
-        (submitted)="onQuestionSubmitted($event)"
+        (submitted)="submitQuestion($event)"
       />
     }
   </bifrost-card>
@@ -61,7 +61,7 @@
       } @else {
         <bifrost-question-list
           [items]="requests.value()"
-          (questionSelected)="onQuestionSelected($event)"
+          (questionSelected)="openQuestion($event)"
         />
       }
     </bifrost-card>
@@ -69,7 +69,7 @@
       <bifrost-faq-archive-list
         [items]="generations.value()"
         [maxItems]="archiveVisibleCount()"
-        (generationSelected)="onArchiveSelected($event)"
+        (generationSelected)="openArchive($event)"
       />
     </bifrost-card>
   </div>
@@ -90,7 +90,7 @@
       placeholder="Skriv hvis du stadig mangler hjælp..."
       sendLabel="Send opfølgning"
       composerHint="Du sættes i kø igen. Underviseren ser hele samtalen."
-      (sent)="onMessageSent($event)"
+      (sent)="sendMessage($event)"
       (closed)="closeRequestDialog()"
     />
   } @else {
