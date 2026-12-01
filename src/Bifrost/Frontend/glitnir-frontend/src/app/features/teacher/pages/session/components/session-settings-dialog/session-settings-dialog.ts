@@ -1,11 +1,12 @@
 import { Component, computed, inject, input, linkedSignal, output, signal, untracked } from '@angular/core';
+import { CodeCard } from '../../../../../../shared/components/code-card/code-card';
 import { Dialog } from '../../../../../../shared/components/dialog/dialog';
 import { delayedSignal } from '../../../../../../shared/utils/delayed-signal';
 import { SessionApi, type Session } from '../../../../../session';
 
 @Component({
   selector: 'bifrost-session-settings-dialog',
-  imports: [Dialog],
+  imports: [Dialog, CodeCard],
   templateUrl: './session-settings-dialog.html',
   styleUrl: './session-settings-dialog.scss',
 })
@@ -20,8 +21,8 @@ export class SessionSettingsDialog {
   readonly resetRequested = output<void>();
   readonly renamed = output<Session>();
 
-  protected readonly studentCode = computed(() => this.session()?.code ?? '—');
-  protected readonly teacherCode = computed(() => this.session()?.teacherCode ?? '—');
+  protected readonly studentCode = computed(() => this.session()?.code);
+  protected readonly teacherCode = computed(() => this.session()?.teacherCode);
 
   // linkedSignal: reset rename model to session title on open, preserve user input while open.
   protected readonly renameModel = linkedSignal<boolean, string>({

@@ -5,6 +5,7 @@ import {IdentityTransferCode} from '../../../../core/auth/auth.model';
 import {AuthApi} from '../../../../core/auth/services/auth-api';
 import {PushNotificationService} from '../../../../core/pwa/services/push-notification.service';
 import {PwaService} from '../../../../core/pwa/services/pwa.service';
+import {CodeCard} from '../../../../shared/components/code-card/code-card';
 import {Dialog} from '../../../../shared/components/dialog/dialog';
 import {delayedSignal} from '../../../../shared/utils/delayed-signal';
 
@@ -16,7 +17,7 @@ interface ImportFormModel {
 
 @Component({
   selector: 'bifrost-settings-dialog',
-  imports: [Dialog, FormField],
+  imports: [Dialog, FormField, CodeCard],
   templateUrl: './settings-dialog.html',
   styleUrl: './settings-dialog.scss',
 })
@@ -50,10 +51,6 @@ export class SettingsDialog {
   protected readonly transferCode = linkedSignal<boolean, IdentityTransferCode | null>({
     source: () => this.open(),
     computation: () => null,
-  });
-  protected readonly copied = linkedSignal<boolean, boolean>({
-    source: () => this.open(),
-    computation: () => false,
   });
 
   protected readonly shareLoading = signal(false);
@@ -103,7 +100,6 @@ export class SettingsDialog {
     this.shareLoading.set(true);
     this.shareError.set(null);
     this.transferCode.set(null);
-    this.copied.set(false);
 
     this.authApi.createIdentityTransferCode().subscribe({
       next: (result) => {
@@ -115,18 +111,6 @@ export class SettingsDialog {
         this.shareError.set('Kunne ikke oprette en overførselskode. Prøv igen.');
       },
     });
-  }
-
-  protected async copyCode(): Promise<void> {
-    const code = this.transferCode()?.code;
-    if (!code) return;
-
-    try {
-      await navigator.clipboard.writeText(code);
-      this.copied.set(true);
-    } catch {
-      // Clipboard access may be blocked in restricted contexts.
-    }
   }
 
   protected redeem(event: Event): void {

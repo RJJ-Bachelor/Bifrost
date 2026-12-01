@@ -4,19 +4,19 @@ import { SessionApi, type Session } from '../../../../../session';
 import { SessionSettingsDialog } from './session-settings-dialog';
 
 interface SessionSettingsDialogInternals {
-  studentCode: () => string;
-  teacherCode: () => string;
+  studentCode: () => string | undefined;
+  teacherCode: () => string | undefined;
   renameModel: {
     (): string;
     set: (value: string) => void;
   };
   renaming: () => boolean;
   renameError: () => string | null;
-  onClose: () => void;
-  onRenameInput: (event: Event) => void;
-  onSubmitRename: (event: Event) => void;
-  onRequestDelete: () => void;
-  onRequestReset: () => void;
+  close: () => void;
+  updateRenameTitle: (event: Event) => void;
+  submitRename: (event: Event) => void;
+  requestDelete: () => void;
+  requestReset: () => void;
 }
 
 function makeSession(overrides: Partial<Session> = {}): Session {
@@ -76,9 +76,9 @@ describe('SessionSettingsDialog', () => {
       expect(component.studentCode()).toBe('STUD-123');
     });
 
-    it('returns an em dash when the session is undefined', () => {
+    it('returns undefined when the session is undefined', () => {
       const { component } = setup(true, null);
-      expect(component.studentCode()).toBe('—');
+      expect(component.studentCode()).toBeUndefined();
     });
   });
 
@@ -88,9 +88,9 @@ describe('SessionSettingsDialog', () => {
       expect(component.teacherCode()).toBe('TEACH-456');
     });
 
-    it('returns an em dash when the session is undefined', () => {
+    it('returns undefined when the session is undefined', () => {
       const { component } = setup(true, null);
-      expect(component.teacherCode()).toBe('—');
+      expect(component.teacherCode()).toBeUndefined();
     });
   });
 
@@ -131,37 +131,37 @@ describe('SessionSettingsDialog', () => {
     });
   });
 
-  describe('onClose', () => {
+  describe('close', () => {
     it('emits closed', () => {
       const { fixture, component } = setup(true);
 
       const closedSpy = vi.fn();
       fixture.componentInstance.closed.subscribe(closedSpy);
 
-      component.onClose();
+      component.close();
 
       expect(closedSpy).toHaveBeenCalled();
     });
   });
 
-  describe('onRenameInput', () => {
+  describe('updateRenameTitle', () => {
     it('updates renameModel from the input event target value', () => {
       const { component } = setup(true);
       const input = document.createElement('input');
       input.value = 'F27SWBAD';
 
-      component.onRenameInput({ target: input } as unknown as Event);
+      component.updateRenameTitle({ target: input } as unknown as Event);
 
       expect(component.renameModel()).toBe('F27SWBAD');
     });
   });
 
-  describe('onSubmitRename', () => {
+  describe('submitRename', () => {
     it('does nothing when the title is empty', () => {
       const { component } = setup(true);
       component.renameModel.set('   ');
 
-      component.onSubmitRename(new Event('submit'));
+      component.submitRename(new Event('submit'));
 
       expect(component.renaming()).toBe(false);
       expect(sessionApiMock.renameSession).not.toHaveBeenCalled();
@@ -171,7 +171,7 @@ describe('SessionSettingsDialog', () => {
       const { component } = setup(true, makeSession({ id: 'session-1' }));
       component.renameModel.set('  F27SWBAD  ');
 
-      component.onSubmitRename(new Event('submit'));
+      component.submitRename(new Event('submit'));
 
       expect(sessionApiMock.renameSession).toHaveBeenCalledWith('session-1', 'F27SWBAD');
     });
@@ -183,7 +183,7 @@ describe('SessionSettingsDialog', () => {
       const renamedSpy = vi.fn();
       fixture.componentInstance.renamed.subscribe(renamedSpy);
 
-      component.onSubmitRename(new Event('submit'));
+      component.submitRename(new Event('submit'));
 
       expect(renamedSpy).toHaveBeenCalledWith(expect.objectContaining({ title: 'F27SWBAD' }));
       expect(component.renaming()).toBe(false);
@@ -195,34 +195,34 @@ describe('SessionSettingsDialog', () => {
       const { component } = setup(true, makeSession({ id: 'session-1' }));
       component.renameModel.set('F27SWBAD');
 
-      component.onSubmitRename(new Event('submit'));
+      component.submitRename(new Event('submit'));
 
       expect(component.renaming()).toBe(false);
       expect(component.renameError()).toBe('Kunne ikke omdøbe sessionen. Prøv igen.');
     });
   });
 
-  describe('onRequestDelete', () => {
+  describe('requestDelete', () => {
     it('emits deleteRequested', () => {
       const { fixture, component } = setup(true);
 
       const deleteSpy = vi.fn();
       fixture.componentInstance.deleteRequested.subscribe(deleteSpy);
 
-      component.onRequestDelete();
+      component.requestDelete();
 
       expect(deleteSpy).toHaveBeenCalled();
     });
   });
 
-  describe('onRequestReset', () => {
+  describe('requestReset', () => {
     it('emits resetRequested', () => {
       const { fixture, component } = setup(true);
 
       const resetSpy = vi.fn();
       fixture.componentInstance.resetRequested.subscribe(resetSpy);
 
-      component.onRequestReset();
+      component.requestReset();
 
       expect(resetSpy).toHaveBeenCalled();
     });

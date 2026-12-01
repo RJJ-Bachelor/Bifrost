@@ -4,14 +4,8 @@
   (closed)="onClose()"
 >
   <div class="settings-codes">
-    <div class="settings-code surface-box">
-      <span class="settings-code__label">Studerende-kode</span>
-      <span class="settings-code__value">{{ studentCode() }}</span>
-    </div>
-    <div class="settings-code surface-box">
-      <span class="settings-code__label">Underviser-kode</span>
-      <span class="settings-code__value">{{ teacherCode() }}</span>
-    </div>
+    <bifrost-code-card label="Studerende-kode" [code]="studentCode()" />
+    <bifrost-code-card label="Underviser-kode" [code]="teacherCode()" />
   </div>
 
   <form class="settings-section" (submit)="onSubmitRename($event)">

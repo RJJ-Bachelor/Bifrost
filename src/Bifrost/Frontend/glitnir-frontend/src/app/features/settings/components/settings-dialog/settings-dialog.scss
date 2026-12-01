@@ -148,34 +148,6 @@
   gap: var(--space-4);
 }
 
-.transfer-code-box {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-3);
-  padding: var(--space-5) var(--space-4);
-  text-align: center;
-}
-
-.transfer-code-box__label {
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  color: var(--color-muted);
-}
-
-.transfer-code-box__value {
-  font-size: var(--font-size-h2);
-  font-weight: 700;
-  letter-spacing: 0.2em;
-  color: var(--color-primary-dark);
-  user-select: all;
-}
-
-.transfer-code-box__value--pending {
-  letter-spacing: normal;
-  color: var(--color-muted);
-}
-
 .transfer-share__hint {
   margin: 0;
   font-size: var(--font-size-sm);

@@ -86,23 +86,12 @@
                 <button type="button" class="btn btn--primary" (click)="generateCode()">Prøv igen</button>
               </div>
             } @else {
-              <div class="surface-box transfer-code-box">
-                <span class="transfer-code-box__label">Din engangskode</span>
-                <span
-                  class="transfer-code-box__value"
-                  [class.transfer-code-box__value--pending]="shareLoading()"
-                >
-                  {{ shareLoading() ? '···' : transferCode()?.code }}
-                </span>
-                <button
-                  type="button"
-                  class="btn btn--primary"
-                  [disabled]="shareLoading() || !transferCode()"
-                  (click)="copyCode()"
-                >
-                  {{ copied() ? 'Kopieret!' : 'Kopiér kode' }}
-                </button>
-              </div>
+              <bifrost-code-card
+                label="Din engangskode"
+                [code]="transferCode()?.code"
+                [loading]="shareLoading()"
+                size="lg"
+              />
 
               <p class="transfer-share__hint">
                 Koden er gyldig i <strong>10 minutter</strong> og kan kun bruges <strong>én gang</strong>.
