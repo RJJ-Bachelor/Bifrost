@@ -1,13 +1,12 @@
 export { SessionApi } from './services/session-api';
 export type {
   ArchiveResult,
-  SessionDetail,
   SessionGeneration,
   SessionListItem,
   SessionStatus,
-  SessionSummary,
-  StudentSessionDetail,
   StudentSessionSummary,
+  TeacherSessionDetail,
+  TeacherSessionSummary,
   TeacherStatistics,
 } from './session.model';
 export { SessionList } from './components/session-list/session-list';

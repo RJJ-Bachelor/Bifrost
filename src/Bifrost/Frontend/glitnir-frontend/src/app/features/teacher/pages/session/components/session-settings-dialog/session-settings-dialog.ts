@@ -2,7 +2,7 @@ import { Component, computed, inject, input, linkedSignal, output, signal, untra
 import { CodeCard } from '../../../../../../shared/components/code-card/code-card';
 import { Dialog } from '../../../../../../shared/components/dialog/dialog';
 import { delayedSignal } from '../../../../../../shared/utils/delayed-signal';
-import { SessionApi, type SessionDetail } from '../../../../../session';
+import { SessionApi, type TeacherSessionDetail } from '../../../../../session';
 
 @Component({
   selector: 'bifrost-session-settings-dialog',
@@ -14,12 +14,12 @@ export class SessionSettingsDialog {
   private readonly sessionApi = inject(SessionApi);
 
   readonly open = input.required<boolean>();
-  readonly session = input<SessionDetail | undefined>(undefined);
+  readonly session = input<TeacherSessionDetail | undefined>(undefined);
 
   readonly closed = output<void>();
   readonly deleteRequested = output<void>();
   readonly resetRequested = output<void>();
-  readonly renamed = output<SessionDetail>();
+  readonly renamed = output<TeacherSessionDetail>();
 
   protected readonly studentCode = computed(() => this.session()?.code);
   protected readonly teacherCode = computed(() => this.session()?.teacherCode);

@@ -14,7 +14,7 @@ export type {
   HelpRequestMessageType,
   HelpRequestStatus,
   HelpType,
-  SessionQueue,
+  StudentQueue,
   TeacherHelpRequest,
   TeacherQueue,
   TeacherStatusAction,

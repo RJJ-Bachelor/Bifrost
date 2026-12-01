@@ -3,12 +3,11 @@ import { Service, inject } from '@angular/core';
 import { Observable } from 'rxjs';
 import {
   ArchiveResult,
-  SessionDetail,
   SessionGeneration,
   SessionStatus,
-  SessionSummary,
-  StudentSessionDetail,
   StudentSessionSummary,
+  TeacherSessionDetail,
+  TeacherSessionSummary,
   TeacherStatistics,
 } from '../session.model';
 
@@ -27,8 +26,8 @@ export class SessionApi {
     );
   }
 
-  getTeacherSessions(): HttpResourceRef<SessionSummary[]> {
-    return httpResource<SessionSummary[]>(
+  getTeacherSessions(): HttpResourceRef<TeacherSessionSummary[]> {
+    return httpResource<TeacherSessionSummary[]>(
       () => ({
         url: '/api/teachers/sessions',
         method: 'GET',
@@ -38,16 +37,16 @@ export class SessionApi {
     );
   }
 
-  getStudentSession(id: () => string): HttpResourceRef<StudentSessionDetail | undefined> {
-    return httpResource<StudentSessionDetail>(() => ({
+  getStudentSession(id: () => string): HttpResourceRef<StudentSessionSummary | undefined> {
+    return httpResource<StudentSessionSummary>(() => ({
       url: `/api/students/sessions/${id()}`,
       method: 'GET',
       withCredentials: true,
     }));
   }
 
-  getTeacherSession(id: () => string): HttpResourceRef<SessionDetail | undefined> {
-    return httpResource<SessionDetail>(() => ({
+  getTeacherSession(id: () => string): HttpResourceRef<TeacherSessionDetail | undefined> {
+    return httpResource<TeacherSessionDetail>(() => ({
       url: `/api/teachers/sessions/${id()}`,
       method: 'GET',
       withCredentials: true,
@@ -135,24 +134,24 @@ export class SessionApi {
     );
   }
 
-  joinTeacherSession(code: string): Observable<SessionDetail> {
-    return this.http.post<SessionDetail>(
+  joinTeacherSession(code: string): Observable<TeacherSessionDetail> {
+    return this.http.post<TeacherSessionDetail>(
       '/api/teachers/sessions/join',
       { code },
       { withCredentials: true },
     );
   }
 
-  createSession(title: string): Observable<SessionDetail> {
-    return this.http.post<SessionDetail>(
+  createSession(title: string): Observable<TeacherSessionDetail> {
+    return this.http.post<TeacherSessionDetail>(
       '/api/teachers/sessions',
       { title },
       { withCredentials: true },
     );
   }
 
-  renameSession(id: string, title: string): Observable<SessionDetail> {
-    return this.http.patch<SessionDetail>(
+  renameSession(id: string, title: string): Observable<TeacherSessionDetail> {
+    return this.http.patch<TeacherSessionDetail>(
       `/api/teachers/sessions/${id}`,
       { title },
       { withCredentials: true },

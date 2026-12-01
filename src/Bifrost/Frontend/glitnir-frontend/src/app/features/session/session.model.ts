@@ -5,14 +5,12 @@ export interface StudentSessionSummary {
   lastClearedAtUtc: string | null;
 }
 
-export type StudentSessionDetail = StudentSessionSummary;
-
-export interface SessionDetail extends StudentSessionSummary {
+export interface TeacherSessionDetail extends StudentSessionSummary {
   code: string;
   teacherCode: string;
 }
 
-export interface SessionSummary extends SessionDetail {
+export interface TeacherSessionSummary extends TeacherSessionDetail {
   waitingCount: number;
   unreservedWaitingCount: number;
 }

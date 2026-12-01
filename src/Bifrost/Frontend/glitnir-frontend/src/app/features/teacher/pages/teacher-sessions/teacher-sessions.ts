@@ -13,8 +13,8 @@ import {
   SessionCreateForm,
   SessionJoinForm,
   SessionList,
-  type SessionDetail,
   type SessionListItem,
+  type TeacherSessionDetail,
 } from '../../../session';
 
 @Component({
@@ -48,7 +48,7 @@ export class TeacherSessions {
   protected readonly createDialogOpen = signal(false);
   protected readonly createError = signal<string | null>(null);
   protected readonly createSuccess = signal(false);
-  protected readonly createdSession = signal<SessionDetail | null>(null);
+  protected readonly createdSession = signal<TeacherSessionDetail | null>(null);
 
   protected readonly createSuccessMessage = computed(
     () => `Sessionen "${this.createdSession()?.title ?? ''}" er oprettet.`,

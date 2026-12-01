@@ -1,6 +1,6 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { Observable, of, throwError } from 'rxjs';
-import { SessionApi, type SessionDetail } from '../../../../../session';
+import { SessionApi, type TeacherSessionDetail } from '../../../../../session';
 import { SessionSettingsDialog } from './session-settings-dialog';
 
 interface SessionSettingsDialogInternals {
@@ -19,7 +19,7 @@ interface SessionSettingsDialogInternals {
   requestReset: () => void;
 }
 
-function makeSession(overrides: Partial<SessionDetail> = {}): SessionDetail {
+function makeSession(overrides: Partial<TeacherSessionDetail> = {}): TeacherSessionDetail {
   return {
     id: 'session-1',
     title: 'E26SWBAD',
@@ -39,7 +39,7 @@ describe('SessionSettingsDialog', () => {
   });
 
   const sessionApiMock = {
-    renameSession: vi.fn<(id: string, title: string) => Observable<SessionDetail>>(),
+    renameSession: vi.fn<(id: string, title: string) => Observable<TeacherSessionDetail>>(),
   };
 
   beforeEach(() => {
@@ -54,7 +54,7 @@ describe('SessionSettingsDialog', () => {
 
   function setup(
     open: boolean,
-    session: SessionDetail | null = makeSession(),
+    session: TeacherSessionDetail | null = makeSession(),
   ): {
     fixture: ComponentFixture<SessionSettingsDialog>;
     component: SessionSettingsDialogInternals;

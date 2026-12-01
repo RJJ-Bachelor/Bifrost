@@ -6,7 +6,7 @@ import {
   type HelpRequest,
   type HelpRequestDetail,
   type HelpRequestMessage,
-  type SessionQueue,
+  type StudentQueue,
 } from '../../../help-request';
 import { SessionApi } from '../../../session';
 import { RealtimeHub } from '../../../../core/realtime/services/realtime-hub';
@@ -68,7 +68,7 @@ function makeDetail(overrides: Partial<HelpRequestDetail> = {}): HelpRequestDeta
   };
 }
 
-function makeQueue(overrides: Partial<SessionQueue> = {}): SessionQueue {
+function makeQueue(overrides: Partial<StudentQueue> = {}): StudentQueue {
   return {
     sessionId: 'session-1',
     generation: 1,
@@ -97,7 +97,7 @@ function makeMessage(overrides: Partial<HelpRequestMessage> = {}): HelpRequestMe
 
 interface SetupOptions {
   requests?: HelpRequest[];
-  queue?: SessionQueue;
+  queue?: StudentQueue;
   detail?: HelpRequestDetail | undefined;
 }
 

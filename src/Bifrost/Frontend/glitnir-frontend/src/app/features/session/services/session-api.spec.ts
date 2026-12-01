@@ -6,7 +6,7 @@ import {
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
-import { ArchiveResult, SessionDetail, StudentSessionSummary } from '../session.model';
+import { ArchiveResult, StudentSessionSummary, TeacherSessionDetail } from '../session.model';
 import { SessionApi } from './session-api';
 
 describe('SessionApi', () => {
@@ -20,7 +20,7 @@ describe('SessionApi', () => {
     lastClearedAtUtc: null,
   };
 
-  const teacherSession: SessionDetail = {
+  const teacherSession: TeacherSessionDetail = {
     ...studentSession,
     code: 'STUD-123',
     teacherCode: 'TEACH-456',
@@ -82,7 +82,7 @@ describe('SessionApi', () => {
 
   describe('renameSession', () => {
     it('patches the title to the teacher session endpoint', async () => {
-      const updated: SessionDetail = { ...teacherSession, title: 'SWBAD-27' };
+      const updated: TeacherSessionDetail = { ...teacherSession, title: 'SWBAD-27' };
       const promise = firstValueFrom(service.renameSession('session-1', 'SWBAD-27'));
 
       const request = http.expectOne('/api/teachers/sessions/session-1');
