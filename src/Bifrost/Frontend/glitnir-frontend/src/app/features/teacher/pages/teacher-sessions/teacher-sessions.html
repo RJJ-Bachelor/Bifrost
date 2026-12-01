@@ -9,7 +9,7 @@
       <span class="icon-mask settings-button__icon" aria-hidden="true"></span>
       <span class="settings-button__label">Indstillinger</span>
     </button>
-    <button type="button" class="topbar-btn" (click)="onLogout()">Log ud</button>
+    <button type="button" class="topbar-btn" (click)="logout()">Log ud</button>
   </div>
 </bifrost-topbar>
 <div class="page-container">
@@ -53,7 +53,7 @@
   <bifrost-session-join-form
     [error]="joinError()"
     [showCancel]="true"
-    (joined)="onJoin($event)"
+    (joined)="joinSession($event)"
     (cancelled)="closeJoinDialog()"
   />
 </bifrost-dialog>
@@ -66,7 +66,7 @@
   <bifrost-session-create-form
     [error]="createError()"
     [showCancel]="true"
-    (created)="onCreate($event)"
+    (created)="createSession($event)"
     (cancelled)="closeCreateDialog()"
   />
 </bifrost-dialog>

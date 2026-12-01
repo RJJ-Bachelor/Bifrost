@@ -25,11 +25,11 @@ export class SessionDeleteDialog {
     computation: () => null,
   });
 
-  protected onCancel(): void {
+  protected cancel(): void {
     this.cancelled.emit();
   }
 
-  protected onConfirm(): void {
+  protected confirm(): void {
     if (this.deleting()) return;
 
     this.deleting.set(true);

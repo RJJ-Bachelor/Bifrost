@@ -38,15 +38,15 @@ export class SessionSettingsDialog {
     computation: () => null,
   });
 
-  protected onClose(): void {
+  protected close(): void {
     this.closed.emit();
   }
 
-  protected onRenameInput(event: Event): void {
+  protected updateRenameTitle(event: Event): void {
     this.renameModel.set((event.target as HTMLInputElement).value);
   }
 
-  protected onSubmitRename(event: Event): void {
+  protected submitRename(event: Event): void {
     event.preventDefault();
     const title = this.renameModel().trim();
     const session = this.session();
@@ -67,11 +67,11 @@ export class SessionSettingsDialog {
     });
   }
 
-  protected onRequestDelete(): void {
+  protected requestDelete(): void {
     this.deleteRequested.emit();
   }
 
-  protected onRequestReset(): void {
+  protected requestReset(): void {
     this.resetRequested.emit();
   }
 }

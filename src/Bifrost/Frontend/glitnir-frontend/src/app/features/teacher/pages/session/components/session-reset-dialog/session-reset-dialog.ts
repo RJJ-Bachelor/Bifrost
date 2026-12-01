@@ -26,11 +26,11 @@ export class SessionResetDialog {
     computation: () => null,
   });
 
-  protected onCancel(): void {
+  protected cancel(): void {
     this.cancelled.emit();
   }
 
-  protected onConfirm(): void {
+  protected confirm(): void {
     const generation = this.generation();
     if (generation === undefined || this.clearing()) return;
 

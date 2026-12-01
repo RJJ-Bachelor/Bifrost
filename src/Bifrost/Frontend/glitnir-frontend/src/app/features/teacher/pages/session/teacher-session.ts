@@ -175,7 +175,7 @@ export class TeacherSession {
     this.faqDialogState.set({ mode: 'closed' });
   }
 
-  protected onFaqSaved(): void {
+  protected handleFaqSaved(): void {
     this.showFaqStatus('FAQ oprettet.');
     this.faqDialogState.set({ mode: 'closed' });
     this.faqs.reload();
@@ -185,7 +185,7 @@ export class TeacherSession {
     this.faqStatusOpen.set(false);
   }
 
-  protected onArchiveSelected(archive: SessionGeneration): void {
+  protected openArchive(archive: SessionGeneration): void {
     this.router.navigate(['archives', archive.id], { relativeTo: this.route });
   }
 
@@ -197,12 +197,12 @@ export class TeacherSession {
     this.settingsOpen.set(false);
   }
 
-  protected onSessionRenamed(): void {
+  protected handleSessionRenamed(): void {
     this.settingsOpen.set(false);
     this.session.reload();
   }
 
-  protected onDeleteRequested(): void {
+  protected openDeleteConfirm(): void {
     this.settingsOpen.set(false);
     this.deleteConfirmOpen.set(true);
   }
@@ -212,12 +212,12 @@ export class TeacherSession {
     this.settingsOpen.set(true);
   }
 
-  protected onSessionDeleted(): void {
+  protected handleSessionDeleted(): void {
     this.deleteConfirmOpen.set(false);
     this.router.navigateByUrl('/teacher');
   }
 
-  protected onResetRequested(): void {
+  protected openResetConfirm(): void {
     this.settingsOpen.set(false);
     this.resetConfirmOpen.set(true);
   }
@@ -227,7 +227,7 @@ export class TeacherSession {
     this.settingsOpen.set(true);
   }
 
-  protected onSessionCleared(): void {
+  protected handleSessionCleared(): void {
     this.resetConfirmOpen.set(false);
     this.session.reload();
     this.queue.reload();
@@ -244,7 +244,7 @@ export class TeacherSession {
     this.archiveDialogOpen.set(false);
   }
 
-  protected onArchived(): void {
+  protected handleSessionArchived(): void {
     this.archiveDialogOpen.set(false);
     this.session.reload();
     this.queue.reload();

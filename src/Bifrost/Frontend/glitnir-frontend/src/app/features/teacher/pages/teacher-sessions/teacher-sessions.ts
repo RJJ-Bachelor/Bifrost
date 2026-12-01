@@ -93,12 +93,12 @@ export class TeacherSessions {
     this.settingsDialogOpen.set(false);
   }
 
-  protected async onLogout(): Promise<void> {
+  protected async logout(): Promise<void> {
     await this.push.disable();
     this.authStore.logout('/teacher');
   }
 
-  protected onJoin(code: string): void {
+  protected joinSession(code: string): void {
     this.sessionApi.joinTeacherSession(code).subscribe({
       next: () => {
         this.closeJoinDialog();
@@ -110,7 +110,7 @@ export class TeacherSessions {
     });
   }
 
-  protected onCreate(title: string): void {
+  protected createSession(title: string): void {
     this.sessionApi.createSession(title).subscribe({
       next: (session) => {
         this.createDialogOpen.set(false);

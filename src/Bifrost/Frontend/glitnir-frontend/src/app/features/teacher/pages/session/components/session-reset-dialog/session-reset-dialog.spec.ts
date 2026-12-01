@@ -6,8 +6,8 @@ import { SessionResetDialog } from './session-reset-dialog';
 interface SessionResetDialogInternals {
   clearing: () => boolean;
   error: () => string | null;
-  onCancel: () => void;
-  onConfirm: () => void;
+  cancel: () => void;
+  confirm: () => void;
 }
 
 describe('SessionResetDialog', () => {
@@ -61,7 +61,7 @@ describe('SessionResetDialog', () => {
       sessionApiMock.clearSession.mockReturnValue(
         throwError(() => new Error('boom')),
       );
-      component.onConfirm();
+      component.confirm();
       expect(component.error()).toBe('Kunne ikke rydde sessionsdata. Prøv igen.');
 
       fixture.componentRef.setInput('open', false);
@@ -73,26 +73,26 @@ describe('SessionResetDialog', () => {
     });
   });
 
-  describe('onCancel', () => {
+  describe('cancel', () => {
     it('emits cancelled', () => {
       const { fixture, component } = setup(true);
 
       const cancelledSpy = vi.fn();
       fixture.componentInstance.cancelled.subscribe(cancelledSpy);
 
-      component.onCancel();
+      component.cancel();
 
       expect(cancelledSpy).toHaveBeenCalled();
     });
   });
 
-  describe('onConfirm', () => {
+  describe('confirm', () => {
     it('does nothing when generation is undefined', () => {
       const { fixture, component } = setup(true);
       fixture.componentRef.setInput('generation', undefined);
       fixture.detectChanges();
 
-      component.onConfirm();
+      component.confirm();
 
       expect(sessionApiMock.clearSession).not.toHaveBeenCalled();
     });
@@ -103,7 +103,7 @@ describe('SessionResetDialog', () => {
       const clearedSpy = vi.fn();
       fixture.componentInstance.cleared.subscribe(clearedSpy);
 
-      component.onConfirm();
+      component.confirm();
 
       expect(sessionApiMock.clearSession).toHaveBeenCalledWith('session-1', 1);
       expect(clearedSpy).toHaveBeenCalled();
@@ -119,7 +119,7 @@ describe('SessionResetDialog', () => {
       const clearedSpy = vi.fn();
       fixture.componentInstance.cleared.subscribe(clearedSpy);
 
-      component.onConfirm();
+      component.confirm();
 
       expect(component.error()).toBe('Kunne ikke rydde sessionsdata. Prøv igen.');
       expect(clearedSpy).not.toHaveBeenCalled();

@@ -97,7 +97,7 @@
       } @else {
         <bifrost-faq-archive-list
           [items]="archives.value()"
-          (generationSelected)="onArchiveSelected($event)"
+          (generationSelected)="openArchive($event)"
         />
       }
     </bifrost-card>
@@ -112,15 +112,15 @@
   [open]="settingsOpen()"
   [session]="session.value()"
   (closed)="closeSettings()"
-  (deleteRequested)="onDeleteRequested()"
-  (resetRequested)="onResetRequested()"
-  (renamed)="onSessionRenamed()"
+  (deleteRequested)="openDeleteConfirm()"
+  (resetRequested)="openResetConfirm()"
+  (renamed)="handleSessionRenamed()"
 />
 
 <bifrost-session-delete-dialog
   [open]="deleteConfirmOpen()"
   [sessionId]="id()"
-  (deleted)="onSessionDeleted()"
+  (deleted)="handleSessionDeleted()"
   (cancelled)="closeDeleteConfirm()"
 />
 
@@ -128,14 +128,14 @@
   [open]="resetConfirmOpen()"
   [sessionId]="id()"
   [generation]="session.value()?.currentGeneration"
-  (cleared)="onSessionCleared()"
+  (cleared)="handleSessionCleared()"
   (cancelled)="closeResetConfirm()"
 />
 
 <bifrost-faq-form-dialog
   [state]="faqDialogState()"
   [sessionId]="id()"
-  (saved)="onFaqSaved()"
+  (saved)="handleFaqSaved()"
   (cancelled)="closeFaqDialog()"
 />
 
@@ -143,7 +143,7 @@
   [open]="archiveDialogOpen()"
   [sessionId]="id()"
   [generation]="session.value()?.currentGeneration"
-  (archived)="onArchived()"
+  (archived)="handleSessionArchived()"
   (cancelled)="closeArchiveConfirm()"
 />
 
