@@ -57,12 +57,12 @@ export class FaqFormDialog {
   protected readonly showSubmitting = delayedSignal(this.submitting);
   protected readonly error = signal<string | null>(null);
 
-  protected onCancel(): void {
+  protected cancel(): void {
     this.error.set(null);
     this.cancelled.emit();
   }
 
-  protected onSubmit(event: Event): void {
+  protected submit(event: Event): void {
     event.preventDefault();
     if (this.faqForm().invalid() || this.submitting()) return;
 

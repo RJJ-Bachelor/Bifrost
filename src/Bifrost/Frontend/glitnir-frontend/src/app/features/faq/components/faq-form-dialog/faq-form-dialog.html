@@ -1,5 +1,5 @@
-<bifrost-dialog [open]="dialogOpen()" title="Tilføj FAQ" (closed)="onCancel()">
-  <form class="faq-form" (submit)="onSubmit($event)">
+<bifrost-dialog [open]="dialogOpen()" title="Tilføj FAQ" (closed)="cancel()">
+  <form class="faq-form" (submit)="submit($event)">
     <label class="faq-form__field">
       <span>Spørgsmål</span>
       <textarea class="input-field" [formField]="faqForm.question" rows="3"></textarea>
@@ -12,7 +12,7 @@
       <p class="form-error">{{ error() }}</p>
     }
     <div class="form-actions">
-      <button type="button" class="btn btn--secondary" (click)="onCancel()">
+      <button type="button" class="btn btn--secondary" (click)="cancel()">
         Annuller
       </button>
       <button

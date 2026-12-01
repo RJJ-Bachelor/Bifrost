@@ -12,8 +12,8 @@ interface FaqFormDialogInternals {
   dialogOpen: () => boolean;
   error: () => string | null;
   submitting: () => boolean;
-  onSubmit: (event: Event) => void;
-  onCancel: () => void;
+  submit: (event: Event) => void;
+  cancel: () => void;
 }
 
 const CLOSED_STATE: FaqDialogState = { mode: 'closed' };
@@ -109,7 +109,7 @@ describe('FaqFormDialog', () => {
     });
   });
 
-  describe('onSubmit', () => {
+  describe('submit', () => {
     it('creates a new FAQ and emits saved', () => {
       const { fixture, component } = setup(CREATE_STATE);
       component.model.set({ question: 'New Q', answer: 'New A' });
@@ -118,7 +118,7 @@ describe('FaqFormDialog', () => {
       const savedSpy = vi.fn();
       fixture.componentInstance.saved.subscribe(savedSpy);
 
-      component.onSubmit(new Event('submit'));
+      component.submit(new Event('submit'));
 
       expect(faqApiMock.createFaq).toHaveBeenCalledWith(
         'session-1',
@@ -137,7 +137,7 @@ describe('FaqFormDialog', () => {
       const savedSpy = vi.fn();
       fixture.componentInstance.saved.subscribe(savedSpy);
 
-      component.onSubmit(new Event('submit'));
+      component.submit(new Event('submit'));
 
       expect(faqApiMock.createFaq).not.toHaveBeenCalled();
       expect(savedSpy).not.toHaveBeenCalled();
@@ -152,21 +152,21 @@ describe('FaqFormDialog', () => {
       const savedSpy = vi.fn();
       fixture.componentInstance.saved.subscribe(savedSpy);
 
-      component.onSubmit(new Event('submit'));
+      component.submit(new Event('submit'));
 
       expect(component.error()).toBe('Kunne ikke gemme FAQ. Prøv igen.');
       expect(savedSpy).not.toHaveBeenCalled();
     });
   });
 
-  describe('onCancel', () => {
+  describe('cancel', () => {
     it('emits cancelled', () => {
       const { fixture, component } = setup(CREATE_STATE);
 
       const cancelledSpy = vi.fn();
       fixture.componentInstance.cancelled.subscribe(cancelledSpy);
 
-      component.onCancel();
+      component.cancel();
 
       expect(cancelledSpy).toHaveBeenCalled();
     });

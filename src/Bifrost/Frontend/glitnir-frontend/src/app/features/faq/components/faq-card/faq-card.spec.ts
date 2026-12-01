@@ -8,9 +8,9 @@ interface ComponentAccess {
   startEditingQuestion: () => void;
   saveQuestion: () => void;
   cancelEditing: () => void;
-  onQuestionInput: (event: Event) => void;
-  onQuestionKeydown: (event: KeyboardEvent) => void;
-  onAnswerInput: (event: Event) => void;
+  updateQuestion: (event: Event) => void;
+  handleQuestionKeydown: (event: KeyboardEvent) => void;
+  updateAnswer: (event: Event) => void;
   submitAnswer: () => void;
 }
 
@@ -65,53 +65,53 @@ describe('FaqCard', () => {
 
     it('does not emit when the answer draft is only whitespace', () => {
       const { component, submissions } = setup({ question: 'Question' });
-      component.onAnswerInput(textareaInput('   \n\t  '));
+      component.updateAnswer(textareaInput('   \n\t  '));
       component.submitAnswer();
       expect(submissions).toHaveLength(0);
     });
 
     it('does not emit while busy', () => {
       const { component, submissions } = setup({ question: 'Question', busy: true });
-      component.onAnswerInput(textareaInput('An answer'));
+      component.updateAnswer(textareaInput('An answer'));
       component.submitAnswer();
       expect(submissions).toHaveLength(0);
     });
 
     it('emits the trimmed answer without a question when the question is unchanged', () => {
       const { component, submissions } = setup({ question: 'Original question' });
-      component.onAnswerInput(textareaInput('  An answer  '));
+      component.updateAnswer(textareaInput('  An answer  '));
       component.submitAnswer();
       expect(submissions).toEqual([{ text: 'An answer', question: undefined }]);
     });
 
     it('emits the edited question when the user has changed it', () => {
       const { component, submissions } = setup({ question: 'Original question' });
-      component.onAnswerInput(textareaInput('An answer'));
-      component.onQuestionInput(textareaInput('Revised question'));
+      component.updateAnswer(textareaInput('An answer'));
+      component.updateQuestion(textareaInput('Revised question'));
       component.submitAnswer();
       expect(submissions).toEqual([{ text: 'An answer', question: 'Revised question' }]);
     });
 
     it('trims the edited question before comparing and emitting', () => {
       const { component, submissions } = setup({ question: 'Original question' });
-      component.onAnswerInput(textareaInput('An answer'));
-      component.onQuestionInput(textareaInput('  Revised question  '));
+      component.updateAnswer(textareaInput('An answer'));
+      component.updateQuestion(textareaInput('  Revised question  '));
       component.submitAnswer();
       expect(submissions).toEqual([{ text: 'An answer', question: 'Revised question' }]);
     });
 
     it('omits the question when the edit only adds whitespace', () => {
       const { component, submissions } = setup({ question: 'Original question' });
-      component.onAnswerInput(textareaInput('An answer'));
-      component.onQuestionInput(textareaInput('   Original question   '));
+      component.updateAnswer(textareaInput('An answer'));
+      component.updateQuestion(textareaInput('   Original question   '));
       component.submitAnswer();
       expect(submissions).toEqual([{ text: 'An answer', question: undefined }]);
     });
 
     it('omits the question when the edit is cleared to whitespace only', () => {
       const { component, submissions } = setup({ question: 'Original question' });
-      component.onAnswerInput(textareaInput('An answer'));
-      component.onQuestionInput(textareaInput('    '));
+      component.updateAnswer(textareaInput('An answer'));
+      component.updateQuestion(textareaInput('    '));
       component.submitAnswer();
       expect(submissions).toEqual([{ text: 'An answer', question: undefined }]);
     });
@@ -121,7 +121,7 @@ describe('FaqCard', () => {
     it('reverts to the original question when the edit is empty', () => {
       const { component } = setup({ question: 'Original question' });
       component.startEditingQuestion();
-      component.onQuestionInput(textareaInput('   '));
+      component.updateQuestion(textareaInput('   '));
       component.saveQuestion();
       expect(component.editedQuestion()).toBe('Original question');
       expect(component.editingQuestion()).toBe(false);
@@ -130,7 +130,7 @@ describe('FaqCard', () => {
     it('keeps the edited question and exits edit mode', () => {
       const { component } = setup({ question: 'Original question' });
       component.startEditingQuestion();
-      component.onQuestionInput(textareaInput('Revised question'));
+      component.updateQuestion(textareaInput('Revised question'));
       component.saveQuestion();
       expect(component.editedQuestion()).toBe('Revised question');
       expect(component.editingQuestion()).toBe(false);
@@ -141,19 +141,19 @@ describe('FaqCard', () => {
     it('reverts the edited question and exits edit mode', () => {
       const { component } = setup({ question: 'Original question' });
       component.startEditingQuestion();
-      component.onQuestionInput(textareaInput('Revised question'));
+      component.updateQuestion(textareaInput('Revised question'));
       component.cancelEditing();
       expect(component.editedQuestion()).toBe('Original question');
       expect(component.editingQuestion()).toBe(false);
     });
   });
 
-  describe('onQuestionKeydown', () => {
+  describe('handleQuestionKeydown', () => {
     it('cancels editing when Escape is pressed', () => {
       const { component } = setup({ question: 'Original question' });
       component.startEditingQuestion();
-      component.onQuestionInput(textareaInput('Revised question'));
-      component.onQuestionKeydown(keydownEvent('Escape'));
+      component.updateQuestion(textareaInput('Revised question'));
+      component.handleQuestionKeydown(keydownEvent('Escape'));
       expect(component.editedQuestion()).toBe('Original question');
       expect(component.editingQuestion()).toBe(false);
     });
@@ -161,8 +161,8 @@ describe('FaqCard', () => {
     it('does not cancel editing on other keys', () => {
       const { component } = setup({ question: 'Original question' });
       component.startEditingQuestion();
-      component.onQuestionInput(textareaInput('Revised question'));
-      component.onQuestionKeydown(keydownEvent('a'));
+      component.updateQuestion(textareaInput('Revised question'));
+      component.handleQuestionKeydown(keydownEvent('a'));
       expect(component.editedQuestion()).toBe('Revised question');
       expect(component.editingQuestion()).toBe(true);
     });

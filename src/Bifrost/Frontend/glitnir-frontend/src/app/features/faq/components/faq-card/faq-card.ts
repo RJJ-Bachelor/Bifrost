@@ -61,11 +61,11 @@ export class FaqCard {
     this.editingQuestion.set(false);
   }
 
-  protected onQuestionInput(event: Event): void {
+  protected updateQuestion(event: Event): void {
     this.editedQuestion.set((event.target as HTMLInputElement).value);
   }
 
-  protected onQuestionKeydown(event: KeyboardEvent): void {
+  protected handleQuestionKeydown(event: KeyboardEvent): void {
     if (event.key === 'Enter') {
       event.preventDefault();
       (event.target as HTMLInputElement).blur();
@@ -75,7 +75,7 @@ export class FaqCard {
     }
   }
 
-  protected onAnswerInput(event: Event): void {
+  protected updateAnswer(event: Event): void {
     this.answerDraft.set((event.target as HTMLTextAreaElement).value);
   }
 
