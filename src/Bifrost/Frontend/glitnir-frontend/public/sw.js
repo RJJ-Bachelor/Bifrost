@@ -37,7 +37,8 @@ function getTargetPath(data) {
     typeof data?.role === 'string'
       ? data.role === 'teacher'
       : data?.eventType === 'HelpRequestCreated' ||
-        data?.eventType === 'FaqCreated';
+        data?.eventType === 'StudentMessageAdded' ||
+        (data?.eventType === 'FaqCreated' && data?.change !== 'FaqLinked');
 
   const prefix = isTeacher ? '/teacher' : '';
   const sessionId = data?.sessionId;
