@@ -1,7 +1,8 @@
-<bifrost-dialog [open]="open()" [showClose]="false" size="sm" (closed)="closed.emit()">
+<bifrost-dialog [open]="open()" [showClose]="false" [size]="size()" (closed)="closed.emit()">
   <div class="status" [class.status--error]="variant() === 'error'">
     <div class="icon-mask status-icon" aria-hidden="true"></div>
     <h2 class="status-title">{{ message() }}</h2>
+    <ng-content />
     <button type="button" class="btn btn--primary" (click)="closed.emit()">
       OK
     </button>

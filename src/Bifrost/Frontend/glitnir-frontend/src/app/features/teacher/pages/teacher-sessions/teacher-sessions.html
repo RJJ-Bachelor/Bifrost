@@ -79,5 +79,13 @@
 <bifrost-status-dialog
   [open]="createSuccess()"
   [message]="createSuccessMessage()"
+  size="md"
   (closed)="closeSuccessDialog()"
-/>
+>
+  @if (createdSession(); as session) {
+    <div class="created-session-codes">
+      <bifrost-code-card label="Studerende-kode" [code]="session.code" />
+      <bifrost-code-card label="Underviser-kode" [code]="session.teacherCode" />
+    </div>
+  }
+</bifrost-status-dialog>

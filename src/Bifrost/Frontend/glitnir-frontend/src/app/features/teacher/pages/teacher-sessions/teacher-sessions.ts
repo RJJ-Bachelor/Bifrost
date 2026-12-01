@@ -4,6 +4,7 @@ import { AuthStore } from '../../../../core/auth/services/auth-store';
 import { Topbar } from '../../../../core/layout/topbar/topbar';
 import { PushNotificationService } from '../../../../core/pwa/services/push-notification.service';
 import { Card } from '../../../../shared/components/card/card';
+import { CodeCard } from '../../../../shared/components/code-card/code-card';
 import { Dialog } from '../../../../shared/components/dialog/dialog';
 import { SettingsDialog } from '../../../settings';
 import { StatusDialog } from '../../../../shared/components/status-dialog/status-dialog';
@@ -19,6 +20,7 @@ import {
   imports: [
     Topbar,
     Card,
+    CodeCard,
     Dialog,
     SessionList,
     SessionJoinForm,
@@ -45,10 +47,10 @@ export class TeacherSessions {
   protected readonly createDialogOpen = signal(false);
   protected readonly createError = signal<string | null>(null);
   protected readonly createSuccess = signal(false);
-  protected readonly lastCreatedTitle = signal('');
+  protected readonly createdSession = signal<Session | null>(null);
 
   protected readonly createSuccessMessage = computed(
-    () => `Sessionen "${this.lastCreatedTitle()}" er oprettet.`,
+    () => `Sessionen "${this.createdSession()?.title ?? ''}" er oprettet.`,
   );
 
   protected readonly isEmpty = computed(
@@ -110,9 +112,9 @@ export class TeacherSessions {
 
   protected onCreate(title: string): void {
     this.sessionApi.createSession(title).subscribe({
-      next: () => {
+      next: (session) => {
         this.createDialogOpen.set(false);
-        this.lastCreatedTitle.set(title);
+        this.createdSession.set(session);
         this.createSuccess.set(true);
         this.sessions.reload();
       },
