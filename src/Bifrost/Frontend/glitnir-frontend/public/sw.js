@@ -40,11 +40,12 @@ function getTargetPath(data) {
         data?.eventType === 'StudentMessageAdded' ||
         (data?.eventType === 'FaqCreated' && data?.change !== 'FaqLinked');
 
-  const prefix = isTeacher ? '/teacher' : '';
   const sessionId = data?.sessionId;
 
   if (typeof sessionId === 'string' && sessionId.trim().length > 0) {
-    return `${prefix}/sessions/${sessionId}`;
+    return isTeacher
+      ? `/teacher/sessions/${sessionId}`
+      : `/sessions/${sessionId}/queue`;
   }
 
   return isTeacher ? '/teacher' : '/';
