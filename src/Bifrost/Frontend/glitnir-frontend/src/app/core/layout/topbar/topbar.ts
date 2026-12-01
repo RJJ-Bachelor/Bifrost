@@ -26,7 +26,7 @@ export class Topbar {
     this.destroyRef.onDestroy(() => this.cancelTimers());
   }
 
-  protected onBrandEnter(): void {
+  protected scheduleSwitcherReveal(): void {
     if (this.switcherRevealed()) return;
     this.revealTimer = setTimeout(() => {
       this.switcherRevealed.set(true);
@@ -34,18 +34,18 @@ export class Topbar {
     }, 1500);
   }
 
-  protected onBrandLeave(): void {
+  protected cancelSwitcherReveal(): void {
     // Only cancel if the switcher hasn't been revealed yet.
     if (!this.switcherRevealed()) {
       this.cancelRevealTimer();
     }
   }
 
-  protected onSwitcherEnter(): void {
+  protected keepSwitcherOpen(): void {
     this.cancelHideTimer();
   }
 
-  protected onSwitcherLeave(): void {
+  protected scheduleSwitcherHide(): void {
     this.scheduleHide();
   }
 

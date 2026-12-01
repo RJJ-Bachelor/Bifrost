@@ -30,12 +30,12 @@ export class Dialog {
     });
   }
 
-  protected onCancel(event: Event): void {
+  protected cancel(event: Event): void {
     event.preventDefault();
     this.closed.emit();
   }
 
-  protected onBackdropClick(event: MouseEvent): void {
+  protected closeOnBackdrop(event: MouseEvent): void {
     if (event.target === event.currentTarget) {
       this.closed.emit();
     }
