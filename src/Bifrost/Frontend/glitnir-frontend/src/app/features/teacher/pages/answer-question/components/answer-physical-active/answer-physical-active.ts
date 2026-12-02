@@ -1,4 +1,5 @@
 import { Component, input, output } from '@angular/core';
+import { delayedSignal } from '../../../../../../shared/utils/delayed-signal';
 
 @Component({
   selector: 'bifrost-answer-physical-active',
@@ -12,4 +13,6 @@ export class AnswerPhysicalActive {
   readonly error = input<string | null>(null);
 
   readonly complete = output<void>();
+
+  protected readonly showBusy = delayedSignal(this.busy);
 }

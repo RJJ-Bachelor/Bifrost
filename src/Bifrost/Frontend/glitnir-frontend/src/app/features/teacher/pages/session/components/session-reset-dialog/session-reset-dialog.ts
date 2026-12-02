@@ -1,5 +1,6 @@
 import { Component, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { Dialog } from '../../../../../../shared/components/dialog/dialog';
+import { delayedSignal } from '../../../../../../shared/utils/delayed-signal';
 import { SessionApi } from '../../../../../session';
 
 @Component({
@@ -19,16 +20,17 @@ export class SessionResetDialog {
   readonly cancelled = output<void>();
 
   protected readonly clearing = signal(false);
+  protected readonly showClearing = delayedSignal(this.clearing);
   protected readonly error = linkedSignal<boolean, string | null>({
     source: () => this.open(),
     computation: () => null,
   });
 
-  protected onCancel(): void {
+  protected cancel(): void {
     this.cancelled.emit();
   }
 
-  protected onConfirm(): void {
+  protected confirm(): void {
     const generation = this.generation();
     if (generation === undefined || this.clearing()) return;
 

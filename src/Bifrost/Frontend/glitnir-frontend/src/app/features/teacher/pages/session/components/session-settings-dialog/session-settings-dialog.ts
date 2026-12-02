@@ -1,10 +1,12 @@
 import { Component, computed, inject, input, linkedSignal, output, signal, untracked } from '@angular/core';
+import { CodeCard } from '../../../../../../shared/components/code-card/code-card';
 import { Dialog } from '../../../../../../shared/components/dialog/dialog';
-import { SessionApi, type Session } from '../../../../../session';
+import { delayedSignal } from '../../../../../../shared/utils/delayed-signal';
+import { SessionApi, type TeacherSessionDetail } from '../../../../../session';
 
 @Component({
   selector: 'bifrost-session-settings-dialog',
-  imports: [Dialog],
+  imports: [Dialog, CodeCard],
   templateUrl: './session-settings-dialog.html',
   styleUrl: './session-settings-dialog.scss',
 })
@@ -12,15 +14,15 @@ export class SessionSettingsDialog {
   private readonly sessionApi = inject(SessionApi);
 
   readonly open = input.required<boolean>();
-  readonly session = input<Session | undefined>(undefined);
+  readonly session = input<TeacherSessionDetail | undefined>(undefined);
 
   readonly closed = output<void>();
   readonly deleteRequested = output<void>();
   readonly resetRequested = output<void>();
-  readonly renamed = output<Session>();
+  readonly renamed = output<TeacherSessionDetail>();
 
-  protected readonly studentCode = computed(() => this.session()?.code ?? '—');
-  protected readonly teacherCode = computed(() => this.session()?.teacherCode ?? '—');
+  protected readonly studentCode = computed(() => this.session()?.code);
+  protected readonly teacherCode = computed(() => this.session()?.teacherCode);
 
   // linkedSignal: reset rename model to session title on open, preserve user input while open.
   protected readonly renameModel = linkedSignal<boolean, string>({
@@ -30,20 +32,21 @@ export class SessionSettingsDialog {
   });
 
   protected readonly renaming = signal(false);
+  protected readonly showRenaming = delayedSignal(this.renaming);
   protected readonly renameError = linkedSignal<boolean, string | null>({
     source: () => this.open(),
     computation: () => null,
   });
 
-  protected onClose(): void {
+  protected close(): void {
     this.closed.emit();
   }
 
-  protected onRenameInput(event: Event): void {
+  protected updateRenameTitle(event: Event): void {
     this.renameModel.set((event.target as HTMLInputElement).value);
   }
 
-  protected onSubmitRename(event: Event): void {
+  protected submitRename(event: Event): void {
     event.preventDefault();
     const title = this.renameModel().trim();
     const session = this.session();
@@ -64,11 +67,11 @@ export class SessionSettingsDialog {
     });
   }
 
-  protected onRequestDelete(): void {
+  protected requestDelete(): void {
     this.deleteRequested.emit();
   }
 
-  protected onRequestReset(): void {
+  protected requestReset(): void {
     this.resetRequested.emit();
   }
 }

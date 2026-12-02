@@ -22,7 +22,7 @@ export class SessionCreateForm {
     required(schemaPath.title);
   });
 
-  protected onSubmit(event: Event): void {
+  protected submit(event: Event): void {
     event.preventDefault();
     if (this.createForm().invalid()) return;
 

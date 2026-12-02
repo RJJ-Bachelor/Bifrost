@@ -2,7 +2,7 @@
   [open]="open()"
   title="Ryd sessionsdata"
   size="md"
-  (closed)="onCancel()"
+  (closed)="cancel()"
 >
   <p class="state-message">
     Dette rydder sessionens data: kø, FAQ, statistik og alle arkiver.
@@ -12,16 +12,16 @@
     <p class="form-error">{{ error() }}</p>
   }
   <div class="form-actions">
-    <button type="button" class="btn btn--secondary" (click)="onCancel()">
+    <button type="button" class="btn btn--secondary" (click)="cancel()">
       Annuller
     </button>
     <button
       type="button"
       class="btn btn--danger"
       [disabled]="clearing()"
-      (click)="onConfirm()"
+      (click)="confirm()"
     >
-      {{ clearing() ? 'Rydder...' : 'Ryd sessionsdata' }}
+      {{ showClearing() ? 'Rydder...' : 'Ryd sessionsdata' }}
     </button>
   </div>
 </bifrost-dialog>

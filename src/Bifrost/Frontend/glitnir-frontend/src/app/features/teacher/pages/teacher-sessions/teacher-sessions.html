@@ -9,7 +9,7 @@
       <span class="icon-mask settings-button__icon" aria-hidden="true"></span>
       <span class="settings-button__label">Indstillinger</span>
     </button>
-    <button type="button" class="topbar-btn" (click)="onLogout()">Log ud</button>
+    <button type="button" class="topbar-btn" (click)="logout()">Log ud</button>
   </div>
 </bifrost-topbar>
 <div class="page-container">
@@ -26,7 +26,7 @@
     </div>
 
     @if (sessions.isLoading()) {
-      <p class="state-message">Indlæser sessioner...</p>
+      <p class="state-message state-message--loading">Indlæser sessioner...</p>
     } @else if (sessions.error()) {
       <p class="state-message">Kunne ikke hente sessioner.</p>
     } @else {
@@ -53,7 +53,7 @@
   <bifrost-session-join-form
     [error]="joinError()"
     [showCancel]="true"
-    (joined)="onJoin($event)"
+    (joined)="joinSession($event)"
     (cancelled)="closeJoinDialog()"
   />
 </bifrost-dialog>
@@ -66,7 +66,7 @@
   <bifrost-session-create-form
     [error]="createError()"
     [showCancel]="true"
-    (created)="onCreate($event)"
+    (created)="createSession($event)"
     (cancelled)="closeCreateDialog()"
   />
 </bifrost-dialog>
@@ -79,5 +79,13 @@
 <bifrost-status-dialog
   [open]="createSuccess()"
   [message]="createSuccessMessage()"
+  size="md"
   (closed)="closeSuccessDialog()"
-/>
+>
+  @if (createdSession(); as session) {
+    <div class="created-session-codes">
+      <bifrost-code-card label="Studerende-kode" [code]="session.code" />
+      <bifrost-code-card label="Underviser-kode" [code]="session.teacherCode" />
+    </div>
+  }
+</bifrost-status-dialog>

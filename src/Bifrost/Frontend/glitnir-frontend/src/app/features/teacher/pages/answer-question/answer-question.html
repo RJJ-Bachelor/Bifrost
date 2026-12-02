@@ -7,8 +7,17 @@
 <div class="page-container answer-page">
   <div class="answer-card-wrapper">
     @if (viewState() === 'loading') {
-      <bifrost-card title="Indlæser...">
-        <p class="state-message">Indlæser spørgsmål...</p>
+      @if (showLoading()) {
+        <bifrost-card title="Indlæser...">
+          <p class="state-message">Indlæser spørgsmål...</p>
+        </bifrost-card>
+      }
+    } @else if (viewState() === 'cancelled') {
+      <bifrost-card title="Annulleret">
+        <p class="state-message">Spørgsmålet blev annulleret.</p>
+        <div class="form-actions">
+          <button class="btn btn--primary" (click)="backToSession()">Tilbage til session</button>
+        </div>
       </bifrost-card>
     } @else if (viewState() === 'closed') {
       <bifrost-card title="Afsluttet">
@@ -45,7 +54,9 @@
           [editable]="true"
           [busy]="busy()"
           [error]="actionError()"
+          cancelLabel="Læg tilbage i køen"
           (answered)="submitFaqAnswer($event)"
+          (cancelRequested)="cancel()"
         />
       </bifrost-card>
     } @else if (viewState() === 'physical-prepare' && request.value(); as detail) {

@@ -5,6 +5,7 @@ import { map, of, switchMap, timer } from 'rxjs';
 import { Topbar } from '../../../../core/layout/topbar/topbar';
 import { Card } from '../../../../shared/components/card/card';
 import { Dialog } from '../../../../shared/components/dialog/dialog';
+import { delayedSignal } from '../../../../shared/utils/delayed-signal';
 import { RealtimeHub } from '../../../../core/realtime/services/realtime-hub';
 import { Chat, HelpRequestApi, type HelpRequest } from '../../../help-request';
 import { SessionApi } from '../../../session';
@@ -134,6 +135,7 @@ export class Queue {
 
   protected readonly cancelDialogOpen = signal(false);
   protected readonly cancelling = signal(false);
+  protected readonly showCancelling = delayedSignal(this.cancelling);
   protected readonly cancelError = signal<string | null>(null);
 
   constructor() {

@@ -2,8 +2,8 @@
   #dialogEl
   class="dialog"
   [class.dialog--sm]="size() === 'sm'"
-  (cancel)="onCancel($event)"
-  (click)="onBackdropClick($event)"
+  (cancel)="cancel($event)"
+  (click)="closeOnBackdrop($event)"
 >
   <div class="dialog__content">
     @if (title() || showClose()) {

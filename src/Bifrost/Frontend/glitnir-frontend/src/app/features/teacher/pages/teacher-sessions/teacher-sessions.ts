@@ -4,6 +4,7 @@ import { AuthStore } from '../../../../core/auth/services/auth-store';
 import { Topbar } from '../../../../core/layout/topbar/topbar';
 import { PushNotificationService } from '../../../../core/pwa/services/push-notification.service';
 import { Card } from '../../../../shared/components/card/card';
+import { CodeCard } from '../../../../shared/components/code-card/code-card';
 import { Dialog } from '../../../../shared/components/dialog/dialog';
 import { SettingsDialog } from '../../../settings';
 import { StatusDialog } from '../../../../shared/components/status-dialog/status-dialog';
@@ -12,13 +13,15 @@ import {
   SessionCreateForm,
   SessionJoinForm,
   SessionList,
-  type Session,
+  type SessionListItem,
+  type TeacherSessionDetail,
 } from '../../../session';
 
 @Component({
   imports: [
     Topbar,
     Card,
+    CodeCard,
     Dialog,
     SessionList,
     SessionJoinForm,
@@ -45,10 +48,10 @@ export class TeacherSessions {
   protected readonly createDialogOpen = signal(false);
   protected readonly createError = signal<string | null>(null);
   protected readonly createSuccess = signal(false);
-  protected readonly lastCreatedTitle = signal('');
+  protected readonly createdSession = signal<TeacherSessionDetail | null>(null);
 
   protected readonly createSuccessMessage = computed(
-    () => `Sessionen "${this.lastCreatedTitle()}" er oprettet.`,
+    () => `Sessionen "${this.createdSession()?.title ?? ''}" er oprettet.`,
   );
 
   protected readonly isEmpty = computed(
@@ -69,15 +72,17 @@ export class TeacherSessions {
     this.createDialogOpen.set(true);
     this.createError.set(null);
     this.createSuccess.set(false);
+    this.createdSession.set(null);
   }
 
   protected closeCreateDialog(): void {
     this.createDialogOpen.set(false);
     this.createError.set(null);
     this.createSuccess.set(false);
+    this.createdSession.set(null);
   }
 
-  protected navigateToSession(session: Session): void {
+  protected navigateToSession(session: SessionListItem): void {
     this.router.navigate(['sessions', session.id], {
       relativeTo: this.route,
     });
@@ -91,12 +96,12 @@ export class TeacherSessions {
     this.settingsDialogOpen.set(false);
   }
 
-  protected async onLogout(): Promise<void> {
+  protected async logout(): Promise<void> {
     await this.push.disable();
     this.authStore.logout('/teacher');
   }
 
-  protected onJoin(code: string): void {
+  protected joinSession(code: string): void {
     this.sessionApi.joinTeacherSession(code).subscribe({
       next: () => {
         this.closeJoinDialog();
@@ -108,11 +113,11 @@ export class TeacherSessions {
     });
   }
 
-  protected onCreate(title: string): void {
+  protected createSession(title: string): void {
     this.sessionApi.createSession(title).subscribe({
-      next: () => {
+      next: (session) => {
         this.createDialogOpen.set(false);
-        this.lastCreatedTitle.set(title);
+        this.createdSession.set(session);
         this.createSuccess.set(true);
         this.sessions.reload();
       },
@@ -124,5 +129,6 @@ export class TeacherSessions {
 
   protected closeSuccessDialog(): void {
     this.createSuccess.set(false);
+    this.createdSession.set(null);
   }
 }

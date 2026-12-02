@@ -9,7 +9,7 @@
 
 <div class="page-container">
   @if (archive.isLoading()) {
-    <p class="state-message">Indlæser arkiv...</p>
+    <p class="state-message state-message--loading">Indlæser arkiv...</p>
   } @else if (archive.error()) {
     <p class="state-message">Kunne ikke hente arkivet.</p>
   } @else if (archive.value(); as detail) {

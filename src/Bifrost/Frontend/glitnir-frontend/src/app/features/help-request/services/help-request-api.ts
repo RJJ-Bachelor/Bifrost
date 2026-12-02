@@ -10,7 +10,7 @@ import {
   HelpRequestMessageType,
   HelpRequestStatus,
   HelpType,
-  SessionQueue,
+  StudentQueue,
   TeacherHelpRequest,
   TeacherQueue,
   TeacherStatusAction,
@@ -212,8 +212,8 @@ export class HelpRequestApi {
     );
   }
 
-  getStudentQueue(sessionId: () => string): HttpResourceRef<SessionQueue> {
-    return httpResource<SessionQueue>(
+  getStudentQueue(sessionId: () => string): HttpResourceRef<StudentQueue> {
+    return httpResource<StudentQueue>(
       () => ({
         url: `/api/students/sessions/${sessionId()}/queue`,
         method: 'GET',

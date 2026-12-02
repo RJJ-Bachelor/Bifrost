@@ -1,5 +1,6 @@
 import { Component, inject, input, linkedSignal, output, signal } from '@angular/core';
 import { Dialog } from '../../../../../../shared/components/dialog/dialog';
+import { delayedSignal } from '../../../../../../shared/utils/delayed-signal';
 import { SessionApi } from '../../../../../session';
 
 @Component({
@@ -25,20 +26,21 @@ export class ArchiveConfirmDialog {
   });
 
   protected readonly archiving = signal(false);
+  protected readonly showArchiving = delayedSignal(this.archiving);
   protected readonly error = linkedSignal<boolean, string | null>({
     source: () => this.open(),
     computation: () => null,
   });
 
-  protected onTitleInput(event: Event): void {
+  protected updateTitle(event: Event): void {
     this.title.set((event.target as HTMLInputElement).value);
   }
 
-  protected onCancel(): void {
+  protected cancel(): void {
     this.cancelled.emit();
   }
 
-  protected onConfirm(): void {
+  protected confirm(): void {
     const title = this.title().trim();
     const generation = this.generation();
     if (title.length === 0 || generation === undefined || this.archiving()) return;

@@ -1,7 +1,22 @@
+@keyframes state-message-reveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 .state-message {
   color: var(--color-muted);
   text-align: center;
   padding: var(--space-4) 0;
+}
+
+/* Delay loading indicators by 200 ms so fast responses (< 100–200 ms)
+   feel instantaneous without flicker (Nielsen, 1993, Usability Engineering). */
+.state-message--loading {
+  animation: state-message-reveal 0.15s ease 0.2s backwards;
 }
 
 .input-field {

@@ -22,7 +22,7 @@ export class SessionJoinForm {
     required(schemaPath.code);
   });
 
-  protected onSubmit(event: Event): void {
+  protected submit(event: Event): void {
     event.preventDefault();
     if (this.joinForm().invalid()) return;
 

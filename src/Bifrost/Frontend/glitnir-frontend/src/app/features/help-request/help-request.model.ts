@@ -52,7 +52,7 @@ export interface HelpRequestDetail extends Omit<HelpRequest, 'message'> {
   question: string;
 }
 
-export interface SessionQueue {
+export interface StudentQueue {
   sessionId: string;
   generation: number;
   waitingCount: number;

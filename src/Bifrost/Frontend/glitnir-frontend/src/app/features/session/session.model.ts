@@ -1,12 +1,24 @@
-export interface Session {
+export interface StudentSessionSummary {
   id: string;
   title: string;
   currentGeneration: number;
   lastClearedAtUtc: string | null;
-  code?: string;
-  teacherCode?: string;
+}
+
+export interface TeacherSessionDetail extends StudentSessionSummary {
+  code: string;
+  teacherCode: string;
+}
+
+export interface TeacherSessionSummary extends TeacherSessionDetail {
+  waitingCount: number;
+  unreservedWaitingCount: number;
+}
+
+export interface SessionListItem {
+  id: string;
+  title: string;
   waitingCount?: number;
-  unreservedWaitingCount?: number;
 }
 
 export interface SessionStatus {

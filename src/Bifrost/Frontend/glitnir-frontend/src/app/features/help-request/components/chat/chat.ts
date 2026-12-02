@@ -60,7 +60,7 @@ export class Chat {
     return message.authorRole === 'teacher';
   }
 
-  protected onSubmit(event: Event): void {
+  protected submit(event: Event): void {
     event.preventDefault();
     this.submitDraft();
   }
@@ -72,7 +72,7 @@ export class Chat {
     this.draft.set('');
   }
 
-  protected onClose(): void {
+  protected close(): void {
     this.closed.emit();
   }
 }

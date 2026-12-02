@@ -1,4 +1,5 @@
 import { Component, computed, input, output } from '@angular/core';
+import { delayedSignal } from '../../../../../../shared/utils/delayed-signal';
 
 @Component({
   selector: 'bifrost-answer-physical-prepare',
@@ -14,6 +15,8 @@ export class AnswerPhysicalPrepare {
 
   readonly start = output<void>();
   readonly cancelRequested = output<void>();
+
+  protected readonly showBusy = delayedSignal(this.busy);
 
   protected readonly askedAtLabel = computed(() => {
     const date = new Date(this.queuedAt());

@@ -13,7 +13,7 @@
   </div>
 
   @if (canSend()) {
-    <form class="chat__composer" (submit)="onSubmit($event)">
+    <form class="chat__composer" (submit)="submit($event)">
       <textarea
         rows="2"
         class="input-field chat__input"
@@ -37,7 +37,7 @@
       type="button"
       class="btn btn--secondary"
       [disabled]="closeDisabled()"
-      (click)="onClose()"
+      (click)="close()"
     >
       {{ closeLabel() }}
     </button>

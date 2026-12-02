@@ -1,7 +1,7 @@
 <bifrost-dialog
   [open]="open()"
   title="Arkiver FAQ og nulstil kø"
-  (closed)="onCancel()"
+  (closed)="cancel()"
 >
   <p class="state-message">
     Dette arkiverer den nuværende FAQ og starter en ny. <br> Køen og FAQ'en nulstilles.
@@ -12,7 +12,7 @@
       type="text"
       class="input-field"
       [value]="title()"
-      (input)="onTitleInput($event)"
+      (input)="updateTitle($event)"
       placeholder="Fx Lek 8 - SQL vs Mongo"
     />
   </label>
@@ -20,16 +20,16 @@
     <p class="form-error">{{ error() }}</p>
   }
   <div class="form-actions">
-    <button type="button" class="btn btn--secondary" (click)="onCancel()">
+    <button type="button" class="btn btn--secondary" (click)="cancel()">
       Annuller
     </button>
     <button
       type="button"
       class="btn btn--danger"
       [disabled]="title().trim().length === 0 || archiving()"
-      (click)="onConfirm()"
+      (click)="confirm()"
     >
-      {{ archiving() ? 'Arkiverer...' : 'Arkiver' }}
+      {{ showArchiving() ? 'Arkiverer...' : 'Arkiver' }}
     </button>
   </div>
 </bifrost-dialog>

@@ -7,6 +7,11 @@ import {
   type HelpRequestStatus,
 } from '../../../help-request';
 import type { FaqAnswerSubmission } from '../../../faq';
+import {
+  NotificationEventType,
+  type NotificationMessage,
+} from '../../../../core/realtime/notification.model';
+import { RealtimeHub } from '../../../../core/realtime/services/realtime-hub';
 import { SessionApi } from '../../../session';
 import { fakeResource } from '../../../../../test-utils/fake-resource';
 import { AnswerQuestion } from './answer-question';
@@ -17,6 +22,7 @@ type AnswerViewState =
   | 'faq-answer'
   | 'physical-prepare'
   | 'physical-active'
+  | 'cancelled'
   | 'closed'
   | 'unsupported';
 
@@ -36,11 +42,13 @@ interface Mocks {
   changeTeacherStatus: ReturnType<typeof vi.fn>;
   reload: ReturnType<typeof vi.fn>;
   navigate: ReturnType<typeof vi.fn>;
+  notifications$: Subject<NotificationMessage>;
 }
 
 interface SetupResult {
   component: ComponentAccess;
   mocks: Mocks;
+  hostElement: HTMLElement;
 }
 
 function makeDetail(overrides: Partial<HelpRequestDetail> = {}): HelpRequestDetail {
@@ -90,6 +98,7 @@ function setup(detail: HelpRequestDetail | undefined, options: SetupOptions = {}
   const sessionApi = {
     getTeacherSession: vi.fn(() => sessionResource),
   };
+  const notifications$ = new Subject<NotificationMessage>();
 
   TestBed.configureTestingModule({
     providers: [
@@ -97,6 +106,7 @@ function setup(detail: HelpRequestDetail | undefined, options: SetupOptions = {}
       { provide: ActivatedRoute, useValue: { snapshot: { params: { id: 'session-1' } } } },
       { provide: HelpRequestApi, useValue: helpRequestApi },
       { provide: SessionApi, useValue: sessionApi },
+      { provide: RealtimeHub, useValue: { notifications$: notifications$.asObservable() } },
     ],
   });
 
@@ -107,7 +117,25 @@ function setup(detail: HelpRequestDetail | undefined, options: SetupOptions = {}
 
   return {
     component: fixture.componentInstance as unknown as ComponentAccess,
-    mocks: { answerTeacherRequest, changeTeacherStatus, reload, navigate },
+    mocks: { answerTeacherRequest, changeTeacherStatus, reload, navigate, notifications$ },
+    hostElement: fixture.nativeElement as HTMLElement,
+  };
+}
+
+function makeNotification(overrides: Partial<NotificationMessage> = {}): NotificationMessage {
+  return {
+    notificationId: 'notif-1',
+    userId: 'teacher-1',
+    message: 'Sessionen er opdateret.',
+    createdAt: '2026-01-01T10:00:00Z',
+    sessionId: 'session-1',
+    helpRequestId: null,
+    generation: 2,
+    change: 'Cancelled',
+    status: null,
+    eventType: NotificationEventType.SessionChanged,
+    deliveryType: 'RealtimeOnly',
+    ...overrides,
   };
 }
 
@@ -118,11 +146,15 @@ describe('AnswerQuestion', () => {
       expect(component.viewState()).toBe('loading');
     });
 
+    it('maps cancelled to cancelled', () => {
+      const { component } = setup(makeDetail({ status: 'cancelled' }));
+      expect(component.viewState()).toBe('cancelled');
+    });
+
     it.each<{ status: HelpRequestStatus }>([
       { status: 'completedByDigital' },
       { status: 'completedByPhysical' },
       { status: 'completedByFaq' },
-      { status: 'cancelled' },
     ])('maps $status to closed', ({ status }) => {
       const { component } = setup(makeDetail({ status }));
       expect(component.viewState()).toBe('closed');
@@ -163,6 +195,11 @@ describe('AnswerQuestion', () => {
         makeDetail({ isFaq: true, helpType: 'physical', status: 'active' }),
       );
       expect(component.viewState()).toBe('faq-answer');
+    });
+
+    it('treats cancelled as taking precedence over the FAQ flag', () => {
+      const { component } = setup(makeDetail({ isFaq: true, status: 'cancelled' }));
+      expect(component.viewState()).toBe('cancelled');
     });
 
     it('treats closed as taking precedence over the FAQ flag', () => {
@@ -293,6 +330,42 @@ describe('AnswerQuestion', () => {
 
       expect(component.busy()).toBe(false);
       expect(mocks.navigate).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  describe('realtime updates', () => {
+    it.each(['Cancelled', 'Cleared', 'Archived'])(
+      'reloads the request when SessionChanged (%s) arrives for the active session',
+      (change) => {
+        const { mocks } = setup(makeDetail({ status: 'pending' }));
+
+        mocks.notifications$.next(makeNotification({ change }));
+
+        expect(mocks.reload).toHaveBeenCalledTimes(1);
+      },
+    );
+
+    it('ignores SessionChanged events for other sessions or unrelated changes', () => {
+      const { mocks } = setup(makeDetail({ status: 'pending' }));
+
+      mocks.notifications$.next(makeNotification({ sessionId: 'other-session', change: 'Cancelled' }));
+      mocks.notifications$.next(makeNotification({ change: 'Reserved' }));
+
+      expect(mocks.reload).not.toHaveBeenCalled();
+    });
+
+    it('renders a cancelled message when the request status is cancelled', () => {
+      const { hostElement } = setup(makeDetail({ status: 'cancelled' }));
+
+      expect(hostElement.textContent).toContain('Spørgsmålet blev annulleret.');
+      expect(hostElement.textContent).not.toContain('Spørgsmålet er afsluttet.');
+    });
+
+    it('renders a completed message for non-cancelled closed statuses', () => {
+      const { hostElement } = setup(makeDetail({ status: 'completedByPhysical' }));
+
+      expect(hostElement.textContent).toContain('Spørgsmålet er afsluttet.');
+      expect(hostElement.textContent).not.toContain('Spørgsmålet blev annulleret.');
     });
   });
 });

@@ -11,5 +11,6 @@ export class StatusDialog {
   readonly open = input.required<boolean>();
   readonly message = input.required<string>();
   readonly variant = input<'success' | 'error'>('success');
+  readonly size = input<'sm' | 'md'>('sm');
   readonly closed = output<void>();
 }

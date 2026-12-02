@@ -5,27 +5,6 @@
   margin-bottom: var(--space-4);
 }
 
-.settings-code {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: var(--space-1);
-  padding: var(--space-3);
-}
-
-.settings-code__label {
-  font-size: var(--font-size-sm);
-  font-weight: 600;
-  color: var(--color-grey-800);
-}
-
-.settings-code__value {
-  font-size: var(--font-size-lg);
-  font-weight: 700;
-  color: var(--color-primary);
-  letter-spacing: 0.05em;
-}
-
 .settings-section {
   display: flex;
   flex-direction: column;

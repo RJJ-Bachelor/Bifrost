@@ -75,6 +75,7 @@ Feature-based with three layers: **`core/`** (global singletons: auth, layout, g
 - State via signals + `httpResource`/`HttpClient` for cookie-backed calls (`withCredentials: true`). Layout utilities (`surface-box`, `icon-mask`, `input-field`, `form-error`) in `styles/_utilities.scss` — compose via class lists. Topbar per page (not global in `app.html`) with named content-projection slots.
 - Forms use signal-based `@angular/forms/signals` (`form`, `FormField`, `validate`, `required`) — never Reactive or Template-driven. `withComponentInputBinding()` binds `:id`/`:requestId` to component `input()` signals — no `ActivatedRoute` snapshots.
 - **No legacy Angular patterns:** no `NgModule`, no constructor injection (use `inject()`), no `*ngIf`/`*ngFor` (use `@if`/`@for`), no Karma/Jasmine (Vitest only).
+- **Event handler naming:** Template event handlers (both DOM events and child component `output()` bindings) drop the `on` prefix and describe the action/intent rather than the event (e.g. `close()`, `cancel()`, `confirm()`, `submit()`, `joinSession()`, `openDeleteConfirm()`, `handleFaqSaved()`).
 - Dev proxy (`proxy.conf.json`) forwards `/api/**` (incl. WS) and `/account/**` to `http://localhost:6004`. `tsconfig.json` lacks `strict: true` but enables `noImplicitOverride`/`noImplicitReturns`/`noFallthroughCasesInSwitch`/`noPropertyAccessFromIndexSignature` + Angular strict injection/input.
 
 **Auth, routing & realtime:**

@@ -2,7 +2,7 @@
   [open]="open()"
   title="Slet session"
   size="sm"
-  (closed)="onCancel()"
+  (closed)="cancel()"
 >
   <p class="state-message">
     Dette sletter sessionen permanent.
@@ -12,16 +12,16 @@
     <p class="form-error">{{ error() }}</p>
   }
   <div class="form-actions">
-    <button type="button" class="btn btn--secondary" (click)="onCancel()">
+    <button type="button" class="btn btn--secondary" (click)="cancel()">
       Annuller
     </button>
     <button
       type="button"
       class="btn btn--danger"
       [disabled]="deleting()"
-      (click)="onConfirm()"
+      (click)="confirm()"
     >
-      {{ deleting() ? 'Sletter...' : 'Slet session' }}
+      {{ showDeleting() ? 'Sletter...' : 'Slet session' }}
     </button>
   </div>
 </bifrost-dialog>

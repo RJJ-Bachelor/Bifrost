@@ -6,18 +6,24 @@ import {
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
-import { ArchiveResult, Session } from '../session.model';
+import { ArchiveResult, StudentSessionSummary, TeacherSessionDetail } from '../session.model';
 import { SessionApi } from './session-api';
 
 describe('SessionApi', () => {
   let service: SessionApi;
   let http: HttpTestingController;
 
-  const session: Session = {
+  const studentSession: StudentSessionSummary = {
     id: 'session-1',
     title: 'SWBAD-26',
     currentGeneration: 1,
     lastClearedAtUtc: null,
+  };
+
+  const teacherSession: TeacherSessionDetail = {
+    ...studentSession,
+    code: 'STUD-123',
+    teacherCode: 'TEACH-456',
   };
 
   beforeEach(() => {
@@ -40,9 +46,9 @@ describe('SessionApi', () => {
       expect(request.request.method).toBe('POST');
       expect(request.request.body).toEqual({ code: 'ABC123' });
       expect(request.request.withCredentials).toBe(true);
-      request.flush(session);
+      request.flush(studentSession);
 
-      expect(await promise).toEqual(session);
+      expect(await promise).toEqual(studentSession);
     });
   });
 
@@ -54,9 +60,9 @@ describe('SessionApi', () => {
       expect(request.request.method).toBe('POST');
       expect(request.request.body).toEqual({ code: 'ABC123' });
       expect(request.request.withCredentials).toBe(true);
-      request.flush(session);
+      request.flush(teacherSession);
 
-      expect(await promise).toEqual(session);
+      expect(await promise).toEqual(teacherSession);
     });
   });
 
@@ -68,15 +74,15 @@ describe('SessionApi', () => {
       expect(request.request.method).toBe('POST');
       expect(request.request.body).toEqual({ title: 'SWBAD-26' });
       expect(request.request.withCredentials).toBe(true);
-      request.flush(session);
+      request.flush(teacherSession);
 
-      expect(await promise).toEqual(session);
+      expect(await promise).toEqual(teacherSession);
     });
   });
 
   describe('renameSession', () => {
     it('patches the title to the teacher session endpoint', async () => {
-      const updated: Session = { ...session, title: 'SWBAD-27' };
+      const updated: TeacherSessionDetail = { ...teacherSession, title: 'SWBAD-27' };
       const promise = firstValueFrom(service.renameSession('session-1', 'SWBAD-27'));
 
       const request = http.expectOne('/api/teachers/sessions/session-1');
@@ -147,11 +153,11 @@ describe('SessionApi', () => {
       const request = http.expectOne('/api/students/sessions/session-1');
       expect(request.request.method).toBe('GET');
       expect(request.request.withCredentials).toBe(true);
-      request.flush(session);
+      request.flush(studentSession);
 
       await TestBed.inject(ApplicationRef).whenStable();
 
-      expect(resource.value()).toEqual(session);
+      expect(resource.value()).toEqual(studentSession);
     });
   });
 
@@ -162,11 +168,11 @@ describe('SessionApi', () => {
       );
       TestBed.tick();
 
-      http.expectOne('/api/teachers/sessions/session-1').flush(session);
+      http.expectOne('/api/teachers/sessions/session-1').flush(teacherSession);
 
       await TestBed.inject(ApplicationRef).whenStable();
 
-      expect(resource.value()).toEqual(session);
+      expect(resource.value()).toEqual(teacherSession);
     });
   });
 

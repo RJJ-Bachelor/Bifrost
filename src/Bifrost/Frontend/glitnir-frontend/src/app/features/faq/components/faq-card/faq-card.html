@@ -6,8 +6,8 @@
         type="text"
         class="faq-card__question-input"
         [value]="editedQuestion()"
-        (input)="onQuestionInput($event)"
-        (keydown)="onQuestionKeydown($event)"
+        (input)="updateQuestion($event)"
+        (keydown)="handleQuestionKeydown($event)"
         (blur)="saveQuestion()"
       />
     } @else if (editable()) {
@@ -30,7 +30,7 @@
       rows="3"
       placeholder="Skriv et svar..."
       [value]="answerDraft()"
-      (input)="onAnswerInput($event)"
+      (input)="updateAnswer($event)"
     ></textarea>
   } @else if (answer()) {
     <div class="faq-card__answer">{{ answer() }}</div>
@@ -42,13 +42,23 @@
     <p class="form-error">{{ error() }}</p>
   }
   <div class="form-actions">
+    @if (cancelLabel(); as label) {
+      <button
+        class="btn btn--secondary"
+        type="button"
+        [disabled]="busy()"
+        (click)="cancelRequested.emit()"
+      >
+        {{ label }}
+      </button>
+    }
     <button
       class="btn btn--primary"
       type="button"
       [disabled]="busy() || answerDraft().trim().length === 0"
       (click)="submitAnswer()"
     >
-      {{ busy() ? 'Sender...' : 'Send og afslut' }}
+      {{ showBusy() ? 'Sender...' : 'Send og afslut' }}
     </button>
   </div>
 }

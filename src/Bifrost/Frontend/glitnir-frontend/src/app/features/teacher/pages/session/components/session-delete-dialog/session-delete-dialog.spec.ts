@@ -6,8 +6,8 @@ import { SessionDeleteDialog } from './session-delete-dialog';
 interface SessionDeleteDialogInternals {
   deleting: () => boolean;
   error: () => string | null;
-  onCancel: () => void;
-  onConfirm: () => void;
+  cancel: () => void;
+  confirm: () => void;
 }
 
 describe('SessionDeleteDialog', () => {
@@ -55,7 +55,7 @@ describe('SessionDeleteDialog', () => {
       sessionApiMock.deleteSession.mockReturnValue(
         throwError(() => new Error('boom')),
       );
-      component.onConfirm();
+      component.confirm();
       expect(component.error()).toBe('Kunne ikke slette sessionen. Prøv igen.');
 
       fixture.componentRef.setInput('open', false);
@@ -67,27 +67,27 @@ describe('SessionDeleteDialog', () => {
     });
   });
 
-  describe('onCancel', () => {
+  describe('cancel', () => {
     it('emits cancelled', () => {
       const { fixture, component } = setup(true);
 
       const cancelledSpy = vi.fn();
       fixture.componentInstance.cancelled.subscribe(cancelledSpy);
 
-      component.onCancel();
+      component.cancel();
 
       expect(cancelledSpy).toHaveBeenCalled();
     });
   });
 
-  describe('onConfirm', () => {
+  describe('confirm', () => {
     it('deletes the session and emits deleted', () => {
       const { fixture, component } = setup(true);
 
       const deletedSpy = vi.fn();
       fixture.componentInstance.deleted.subscribe(deletedSpy);
 
-      component.onConfirm();
+      component.confirm();
 
       expect(sessionApiMock.deleteSession).toHaveBeenCalledWith('session-1');
       expect(deletedSpy).toHaveBeenCalled();
@@ -102,7 +102,7 @@ describe('SessionDeleteDialog', () => {
       const deletedSpy = vi.fn();
       fixture.componentInstance.deleted.subscribe(deletedSpy);
 
-      component.onConfirm();
+      component.confirm();
 
       expect(component.error()).toBe('Kunne ikke slette sessionen. Prøv igen.');
       expect(deletedSpy).not.toHaveBeenCalled();

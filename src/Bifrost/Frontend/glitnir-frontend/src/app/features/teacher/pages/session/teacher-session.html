@@ -46,7 +46,7 @@
           [disabled]="queue.value().unreservedWaitingCount === 0 || taking()"
           (click)="takeNext()"
         >
-          {{ taking() ? 'Henter...' : 'Tag næste i køen' }}
+          {{ showTaking() ? 'Henter...' : 'Tag næste i køen' }}
         </button>
       }
     </div>
@@ -54,7 +54,7 @@
 
   <bifrost-card title="FAQ">
     @if (faqs.isLoading()) {
-      <p class="state-message">Indlæser FAQ...</p>
+      <p class="state-message state-message--loading">Indlæser FAQ...</p>
     } @else if (faqs.error()) {
       <p class="state-message">Kunne ikke hente FAQ.</p>
     } @else {
@@ -91,13 +91,13 @@
 
     <bifrost-card title="FAQ-Arkivet">
       @if (archives.isLoading()) {
-        <p class="state-message">Indlæser arkiv...</p>
+        <p class="state-message state-message--loading">Indlæser arkiv...</p>
       } @else if (archives.error()) {
         <p class="state-message">Kunne ikke hente arkiv.</p>
       } @else {
         <bifrost-faq-archive-list
           [items]="archives.value()"
-          (generationSelected)="onArchiveSelected($event)"
+          (generationSelected)="openArchive($event)"
         />
       }
     </bifrost-card>
@@ -112,15 +112,15 @@
   [open]="settingsOpen()"
   [session]="session.value()"
   (closed)="closeSettings()"
-  (deleteRequested)="onDeleteRequested()"
-  (resetRequested)="onResetRequested()"
-  (renamed)="onSessionRenamed()"
+  (deleteRequested)="openDeleteConfirm()"
+  (resetRequested)="openResetConfirm()"
+  (renamed)="handleSessionRenamed()"
 />
 
 <bifrost-session-delete-dialog
   [open]="deleteConfirmOpen()"
   [sessionId]="id()"
-  (deleted)="onSessionDeleted()"
+  (deleted)="handleSessionDeleted()"
   (cancelled)="closeDeleteConfirm()"
 />
 
@@ -128,14 +128,14 @@
   [open]="resetConfirmOpen()"
   [sessionId]="id()"
   [generation]="session.value()?.currentGeneration"
-  (cleared)="onSessionCleared()"
+  (cleared)="handleSessionCleared()"
   (cancelled)="closeResetConfirm()"
 />
 
 <bifrost-faq-form-dialog
   [state]="faqDialogState()"
   [sessionId]="id()"
-  (saved)="onFaqSaved()"
+  (saved)="handleFaqSaved()"
   (cancelled)="closeFaqDialog()"
 />
 
@@ -143,7 +143,7 @@
   [open]="archiveDialogOpen()"
   [sessionId]="id()"
   [generation]="session.value()?.currentGeneration"
-  (archived)="onArchived()"
+  (archived)="handleSessionArchived()"
   (cancelled)="closeArchiveConfirm()"
 />
 

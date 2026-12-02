@@ -1,8 +1,12 @@
 import { Component, computed, inject, input, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { Router } from '@angular/router';
 import { Observable } from 'rxjs';
 import { Topbar } from '../../../../core/layout/topbar/topbar';
+import { NotificationEventType } from '../../../../core/realtime/notification.model';
+import { RealtimeHub } from '../../../../core/realtime/services/realtime-hub';
 import { Card } from '../../../../shared/components/card/card';
+import { delayedSignal } from '../../../../shared/utils/delayed-signal';
 import { HelpRequestApi } from '../../../help-request';
 import { SessionApi } from '../../../session';
 import { type FaqAnswerSubmission, FaqCard } from '../../../faq';
@@ -16,6 +20,7 @@ type AnswerViewState =
   | 'faq-answer'
   | 'physical-prepare'
   | 'physical-active'
+  | 'cancelled'
   | 'closed'
   | 'unsupported';
 
@@ -29,6 +34,7 @@ export class AnswerQuestion {
   private readonly router = inject(Router);
   private readonly helpRequestApi = inject(HelpRequestApi);
   private readonly sessionApi = inject(SessionApi);
+  private readonly realtime = inject(RealtimeHub);
 
   readonly id = input.required<string>();
   readonly requestId = input.required<string>();
@@ -36,14 +42,31 @@ export class AnswerQuestion {
   protected readonly request = this.helpRequestApi.getTeacherRequest(() => this.requestId());
   protected readonly session = this.sessionApi.getTeacherSession(() => this.id());
 
+  constructor() {
+    this.realtime.notifications$
+      .pipe(takeUntilDestroyed())
+      .subscribe((notification) => {
+        if (notification.sessionId !== this.id()) return;
+
+        if (
+          notification.eventType === NotificationEventType.SessionChanged &&
+          (notification.change === 'Cancelled' ||
+            notification.change === 'Cleared' ||
+            notification.change === 'Archived')
+        ) {
+          this.request.reload();
+        }
+      });
+  }
+
   protected readonly viewState = computed<AnswerViewState>(() => {
     const detail = this.request.value();
     if (detail === undefined) return 'loading';
+    if (detail.status === 'cancelled') return 'cancelled';
     if (
       detail.status === 'completedByDigital' ||
       detail.status === 'completedByPhysical' ||
-      detail.status === 'completedByFaq' ||
-      detail.status === 'cancelled'
+      detail.status === 'completedByFaq'
     ) {
       return 'closed';
     }
@@ -55,6 +78,8 @@ export class AnswerQuestion {
     if (detail.status === 'active') return 'physical-active';
     return 'physical-prepare';
   });
+
+  protected readonly showLoading = delayedSignal(computed(() => this.viewState() === 'loading'));
 
   protected readonly sessionTitle = computed(() => this.session.value()?.title ?? '');
 

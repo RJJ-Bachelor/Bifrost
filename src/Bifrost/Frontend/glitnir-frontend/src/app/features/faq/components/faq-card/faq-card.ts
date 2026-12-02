@@ -7,6 +7,7 @@ import {
   signal,
   viewChild,
 } from '@angular/core';
+import { delayedSignal } from '../../../../shared/utils/delayed-signal';
 
 export interface FaqAnswerSubmission {
   text: string;
@@ -24,8 +25,12 @@ export class FaqCard {
   readonly editable = input(false);
   readonly busy = input(false);
   readonly error = input<string | null>(null);
+  readonly cancelLabel = input<string | null>(null);
 
   readonly answered = output<FaqAnswerSubmission>();
+  readonly cancelRequested = output<void>();
+
+  protected readonly showBusy = delayedSignal(this.busy);
 
   private readonly questionInput = viewChild<ElementRef<HTMLInputElement>>('questionInput');
 
@@ -56,11 +61,11 @@ export class FaqCard {
     this.editingQuestion.set(false);
   }
 
-  protected onQuestionInput(event: Event): void {
+  protected updateQuestion(event: Event): void {
     this.editedQuestion.set((event.target as HTMLInputElement).value);
   }
 
-  protected onQuestionKeydown(event: KeyboardEvent): void {
+  protected handleQuestionKeydown(event: KeyboardEvent): void {
     if (event.key === 'Enter') {
       event.preventDefault();
       (event.target as HTMLInputElement).blur();
@@ -70,7 +75,7 @@ export class FaqCard {
     }
   }
 
-  protected onAnswerInput(event: Event): void {
+  protected updateAnswer(event: Event): void {
     this.answerDraft.set((event.target as HTMLTextAreaElement).value);
   }
 

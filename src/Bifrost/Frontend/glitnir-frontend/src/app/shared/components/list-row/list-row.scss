@@ -7,7 +7,9 @@
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
+  box-sizing: border-box;
   width: 100%;
+  min-height: 4.125rem;
   padding: var(--space-4);
   background-color: var(--color-grey-100);
   border: 1px solid var(--color-grey-200);

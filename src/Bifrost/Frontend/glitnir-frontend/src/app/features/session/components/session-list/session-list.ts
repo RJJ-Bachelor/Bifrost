@@ -1,5 +1,5 @@
 import { Component, computed, input, output } from '@angular/core';
-import { Session } from '../../session.model';
+import { SessionListItem } from '../../session.model';
 import { ListRow } from '../../../../shared/components/list-row/list-row';
 
 @Component({
@@ -9,8 +9,8 @@ import { ListRow } from '../../../../shared/components/list-row/list-row';
   styleUrl: './session-list.scss',
 })
 export class SessionList {
-  readonly sessions = input.required<Session[]>();
-  readonly sessionSelected = output<Session>();
+  readonly sessions = input.required<readonly SessionListItem[]>();
+  readonly sessionSelected = output<SessionListItem>();
 
   protected readonly showWaiting = computed(() =>
     this.sessions().some((session) => session.waitingCount !== undefined),

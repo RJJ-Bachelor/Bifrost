@@ -10,9 +10,9 @@ interface ArchiveConfirmDialogInternals {
   };
   archiving: () => boolean;
   error: () => string | null;
-  onTitleInput: (event: Event) => void;
-  onCancel: () => void;
-  onConfirm: () => void;
+  updateTitle: (event: Event) => void;
+  cancel: () => void;
+  confirm: () => void;
 }
 
 describe('ArchiveConfirmDialog', () => {
@@ -83,7 +83,7 @@ describe('ArchiveConfirmDialog', () => {
         throwError(() => new Error('boom')),
       );
       component.title.set('Lek 8');
-      component.onConfirm();
+      component.confirm();
       expect(component.error()).toBe('Kunne ikke arkivere. Prøv igen.');
 
       fixture.componentRef.setInput('open', false);
@@ -95,32 +95,32 @@ describe('ArchiveConfirmDialog', () => {
     });
   });
 
-  describe('onTitleInput', () => {
+  describe('updateTitle', () => {
     it('updates title from the input event target value', () => {
       const { component } = setup(true);
       const input = document.createElement('input');
       input.value = 'Lek 9 - Indekser';
 
-      component.onTitleInput({ target: input } as unknown as Event);
+      component.updateTitle({ target: input } as unknown as Event);
 
       expect(component.title()).toBe('Lek 9 - Indekser');
     });
   });
 
-  describe('onCancel', () => {
+  describe('cancel', () => {
     it('emits cancelled', () => {
       const { fixture, component } = setup(true);
 
       const cancelledSpy = vi.fn();
       fixture.componentInstance.cancelled.subscribe(cancelledSpy);
 
-      component.onCancel();
+      component.cancel();
 
       expect(cancelledSpy).toHaveBeenCalled();
     });
   });
 
-  describe('onConfirm', () => {
+  describe('confirm', () => {
     it('archives the current generation with the given title', () => {
       const { fixture, component } = setup(true, 8);
       component.title.set('Lek 8');
@@ -128,7 +128,7 @@ describe('ArchiveConfirmDialog', () => {
       const archivedSpy = vi.fn();
       fixture.componentInstance.archived.subscribe(archivedSpy);
 
-      component.onConfirm();
+      component.confirm();
 
       expect(sessionApiMock.archiveSession).toHaveBeenCalledWith(
         'session-1',
@@ -145,7 +145,7 @@ describe('ArchiveConfirmDialog', () => {
       const archivedSpy = vi.fn();
       fixture.componentInstance.archived.subscribe(archivedSpy);
 
-      component.onConfirm();
+      component.confirm();
 
       expect(sessionApiMock.archiveSession).not.toHaveBeenCalled();
       expect(archivedSpy).not.toHaveBeenCalled();
@@ -158,7 +158,7 @@ describe('ArchiveConfirmDialog', () => {
       const archivedSpy = vi.fn();
       fixture.componentInstance.archived.subscribe(archivedSpy);
 
-      component.onConfirm();
+      component.confirm();
 
       expect(sessionApiMock.archiveSession).not.toHaveBeenCalled();
       expect(archivedSpy).not.toHaveBeenCalled();
@@ -174,7 +174,7 @@ describe('ArchiveConfirmDialog', () => {
       const archivedSpy = vi.fn();
       fixture.componentInstance.archived.subscribe(archivedSpy);
 
-      component.onConfirm();
+      component.confirm();
 
       expect(component.error()).toBe('Kunne ikke arkivere. Prøv igen.');
       expect(archivedSpy).not.toHaveBeenCalled();
