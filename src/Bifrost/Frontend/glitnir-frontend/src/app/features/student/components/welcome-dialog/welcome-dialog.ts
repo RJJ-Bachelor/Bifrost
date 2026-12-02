@@ -1,5 +1,5 @@
-import {Component, signal} from '@angular/core';
-import {Dialog} from '../../../../shared/components/dialog/dialog';
+import { Component, signal } from '@angular/core';
+import { Dialog } from '../../../../shared/components/dialog/dialog';
 
 const STORAGE_KEY = 'bifrost-welcome-seen';
 

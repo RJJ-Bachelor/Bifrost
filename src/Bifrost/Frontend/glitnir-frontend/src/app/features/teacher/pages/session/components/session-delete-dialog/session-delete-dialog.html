@@ -1,26 +1,14 @@
-<bifrost-dialog
-  [open]="open()"
-  title="Slet session"
-  size="sm"
-  (closed)="cancel()"
->
+<bifrost-dialog [open]="open()" title="Slet session" size="sm" (closed)="cancel()">
   <p class="state-message">
     Dette sletter sessionen permanent.
-    <br>Alle FAQ, arkiver og samtaler går tabt.
+    <br />Alle FAQ, arkiver og samtaler går tabt.
   </p>
   @if (error()) {
     <p class="form-error">{{ error() }}</p>
   }
   <div class="form-actions">
-    <button type="button" class="btn btn--secondary" (click)="cancel()">
-      Annuller
-    </button>
-    <button
-      type="button"
-      class="btn btn--danger"
-      [disabled]="deleting()"
-      (click)="confirm()"
-    >
+    <button type="button" class="btn btn--secondary" (click)="cancel()">Annuller</button>
+    <button type="button" class="btn btn--danger" [disabled]="deleting()" (click)="confirm()">
       {{ showDeleting() ? 'Sletter...' : 'Slet session' }}
     </button>
   </div>

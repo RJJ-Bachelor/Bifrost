@@ -1,9 +1,6 @@
 <div class="queue-card-body">
   @if (faqQuestion(); as question) {
-    <bifrost-faq-card
-      [question]="question"
-      [answer]="faqAnswer() ?? ''"
-    />
+    <bifrost-faq-card [question]="question" [answer]="faqAnswer() ?? ''" />
   }
   <div class="queue-question-preview">
     <span class="queue-question-preview__label">Dit spørgsmål</span>
@@ -13,11 +10,7 @@
     <p class="form-error">{{ error() }}</p>
   }
   <div class="form-actions">
-    <button class="btn btn--secondary" [disabled]="responding()" (click)="responded.emit(false)">
-      Mangler stadig hjælp
-    </button>
-    <button class="btn btn--primary" [disabled]="responding()" (click)="responded.emit(true)">
-      Svar nok
-    </button>
+    <button class="btn btn--secondary" [disabled]="responding()" (click)="responded.emit(false)">Mangler stadig hjælp</button>
+    <button class="btn btn--primary" [disabled]="responding()" (click)="responded.emit(true)">Svar nok</button>
   </div>
 </div>

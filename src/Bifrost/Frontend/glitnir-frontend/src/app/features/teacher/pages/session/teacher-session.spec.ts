@@ -1,3 +1,4 @@
+// written primarily by AI
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, of } from 'rxjs';
@@ -5,10 +6,7 @@ import { FaqApi } from '../../../faq';
 import { HelpRequestApi } from '../../../help-request';
 import { SessionApi } from '../../../session';
 import { RealtimeHub } from '../../../../core/realtime/services/realtime-hub';
-import {
-  NotificationEventType,
-  type NotificationMessage,
-} from '../../../../core/realtime/notification.model';
+import { NotificationEventType, type NotificationMessage } from '../../../../core/realtime/notification.model';
 import { fakeResource } from '../../../../../test-utils/fake-resource';
 import { makeNotification } from '../../../../../test-utils/notification';
 import { TeacherSession } from './teacher-session';
@@ -111,30 +109,24 @@ describe('TeacherSession', () => {
   }
 
   describe('realtime events', () => {
-    it.each([
-      NotificationEventType.HelpRequestCreated,
-      NotificationEventType.StudentMessageAdded,
-      NotificationEventType.SessionChanged,
-    ])('reloads the queue on %s', (eventType) => {
-      const { notifications, reloads } = setup();
-
-      notifications.next(makeNotification({ eventType }));
-
-      expect(reloads.queue).toHaveBeenCalled();
-    });
-
-    it.each(['Answered', 'Completed', 'FaqAccepted'])(
-      'reloads statistics when the session change is %s',
-      (change) => {
+    it.each([NotificationEventType.HelpRequestCreated, NotificationEventType.StudentMessageAdded, NotificationEventType.SessionChanged])(
+      'reloads the queue on %s',
+      (eventType) => {
         const { notifications, reloads } = setup();
 
-        notifications.next(
-          makeNotification({ eventType: NotificationEventType.SessionChanged, change }),
-        );
+        notifications.next(makeNotification({ eventType }));
 
-        expect(reloads.statistics).toHaveBeenCalled();
+        expect(reloads.queue).toHaveBeenCalled();
       },
     );
+
+    it.each(['Answered', 'Completed', 'FaqAccepted'])('reloads statistics when the session change is %s', (change) => {
+      const { notifications, reloads } = setup();
+
+      notifications.next(makeNotification({ eventType: NotificationEventType.SessionChanged, change }));
+
+      expect(reloads.statistics).toHaveBeenCalled();
+    });
 
     it('reloads faqs when the session change is FaqAnswered', () => {
       const { notifications, reloads } = setup();
@@ -152,9 +144,7 @@ describe('TeacherSession', () => {
     it('reloads session, faqs and statistics when the session is cleared', () => {
       const { notifications, reloads } = setup();
 
-      notifications.next(
-        makeNotification({ eventType: NotificationEventType.SessionChanged, change: 'Cleared' }),
-      );
+      notifications.next(makeNotification({ eventType: NotificationEventType.SessionChanged, change: 'Cleared' }));
 
       expect(reloads.session).toHaveBeenCalled();
       expect(reloads.faqs).toHaveBeenCalled();
@@ -164,9 +154,7 @@ describe('TeacherSession', () => {
     it('reloads archives alongside session, faqs and statistics when archived', () => {
       const { notifications, reloads } = setup();
 
-      notifications.next(
-        makeNotification({ eventType: NotificationEventType.SessionChanged, change: 'Archived' }),
-      );
+      notifications.next(makeNotification({ eventType: NotificationEventType.SessionChanged, change: 'Archived' }));
 
       expect(reloads.session).toHaveBeenCalled();
       expect(reloads.faqs).toHaveBeenCalled();
@@ -185,9 +173,7 @@ describe('TeacherSession', () => {
     it('ignores events from other sessions', () => {
       const { notifications, reloads } = setup();
 
-      notifications.next(
-        makeNotification({ eventType: NotificationEventType.SessionChanged, sessionId: 'other' }),
-      );
+      notifications.next(makeNotification({ eventType: NotificationEventType.SessionChanged, sessionId: 'other' }));
 
       expect(reloads.queue).not.toHaveBeenCalled();
       expect(reloads.session).not.toHaveBeenCalled();
@@ -197,7 +183,9 @@ describe('TeacherSession', () => {
   });
 
   describe('takeNext', () => {
-    type ComponentAccess = { takeNext: () => void };
+    interface ComponentAccess {
+      takeNext: () => void;
+    }
 
     it('does nothing when no requests are unreserved', () => {
       const { fixture, takeNext } = setup({ unreservedWaitingCount: 0 });

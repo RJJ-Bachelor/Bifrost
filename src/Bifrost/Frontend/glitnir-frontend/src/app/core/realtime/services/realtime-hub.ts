@@ -1,10 +1,5 @@
 import { Service, signal } from '@angular/core';
-import {
-  HubConnection,
-  HubConnectionBuilder,
-  HubConnectionState,
-  LogLevel,
-} from '@microsoft/signalr';
+import { HubConnection, HubConnectionBuilder, HubConnectionState, LogLevel } from '@microsoft/signalr';
 import { Subject } from 'rxjs';
 import { UserRole } from '../../auth/auth.model';
 import { NotificationMessage } from '../notification.model';
@@ -22,11 +17,7 @@ export class RealtimeHub {
   readonly notifications$ = this._notifications.asObservable();
 
   async connect(role: UserRole, userId: string): Promise<void> {
-    if (
-      this.connection &&
-      this.connectionRole === role &&
-      this.connectionUserId === userId
-    ) {
+    if (this.connection && this.connectionRole === role && this.connectionUserId === userId) {
       return;
     }
 
@@ -89,10 +80,6 @@ export class RealtimeHub {
   }
 
   protected createConnection(path: string): HubConnection {
-    return new HubConnectionBuilder()
-      .withUrl(path, { withCredentials: true })
-      .withAutomaticReconnect()
-      .configureLogging(LogLevel.Warning)
-      .build();
+    return new HubConnectionBuilder().withUrl(path, { withCredentials: true }).withAutomaticReconnect().configureLogging(LogLevel.Warning).build();
   }
 }

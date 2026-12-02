@@ -1,9 +1,4 @@
-<button
-  type="button"
-  class="list-row"
-  [class.list-row--muted]="muted()"
-  [disabled]="muted()"
->
+<button type="button" class="list-row" [class.list-row--muted]="muted()" [disabled]="muted()">
   <span class="list-row__left">
     <ng-content select="[left]" />
   </span>

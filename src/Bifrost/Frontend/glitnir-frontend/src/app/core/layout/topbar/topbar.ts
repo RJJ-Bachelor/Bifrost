@@ -13,9 +13,7 @@ export class Topbar {
   private readonly destroyRef = inject(DestroyRef);
   protected readonly authStore = inject(AuthStore);
 
-  protected readonly homeLink = computed(() =>
-    this.authStore.isTeacher() ? '/teacher' : '/',
-  );
+  protected readonly homeLink = computed(() => (this.authStore.isTeacher() ? '/teacher' : '/'));
 
   protected readonly switcherRevealed = signal(false);
 

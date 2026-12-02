@@ -15,11 +15,7 @@ export class FaqArchiveList {
   readonly generationSelected = output<SessionGeneration>();
   readonly showAll = output<void>();
 
-  protected readonly visible = computed(() =>
-    this.items().slice(0, this.maxItems()),
-  );
+  protected readonly visible = computed(() => this.items().slice(0, this.maxItems()));
 
-  protected readonly hasMore = computed(
-    () => this.items().length > this.visible().length,
-  );
+  protected readonly hasMore = computed(() => this.items().length > this.visible().length);
 }

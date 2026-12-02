@@ -1,9 +1,9 @@
-import {DestroyRef, Service, inject, signal} from '@angular/core';
-import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {Router} from '@angular/router';
-import {AuthStore} from '../../auth/services/auth-store';
-import {NotificationEventType, type NotificationMessage} from '../notification.model';
-import {RealtimeHub} from './realtime-hub';
+import { DestroyRef, Service, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { Router } from '@angular/router';
+import { AuthStore } from '../../auth/services/auth-store';
+import { NotificationEventType, type NotificationMessage } from '../notification.model';
+import { RealtimeHub } from './realtime-hub';
 
 @Service()
 export class NotificationAlertService {
@@ -15,14 +15,12 @@ export class NotificationAlertService {
   readonly notification = signal<NotificationMessage | null>(null);
 
   constructor() {
-    this.realtime.notifications$
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((item) => {
-        if (item.deliveryType !== 'RealtimeOrPush') return;
-        if (!this.isWindowFocused()) return;
-        if (this.isAlreadyOnRelevantPage(item)) return;
-        this.notification.set(item);
-      });
+    this.realtime.notifications$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((item) => {
+      if (item.deliveryType !== 'RealtimeOrPush') return;
+      if (!this.isWindowFocused()) return;
+      if (this.isAlreadyOnRelevantPage(item)) return;
+      this.notification.set(item);
+    });
   }
 
   dismiss(): void {

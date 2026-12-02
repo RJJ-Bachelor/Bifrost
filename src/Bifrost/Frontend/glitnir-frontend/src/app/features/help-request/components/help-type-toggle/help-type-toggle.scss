@@ -1,3 +1,4 @@
+/* written primarily by AI */
 .toggle {
   display: inline-flex;
   align-items: center;
@@ -19,7 +20,9 @@
   font-size: var(--font-size-sm);
   color: var(--color-muted);
   cursor: pointer;
-  transition: background-color 0.15s ease, color 0.15s ease;
+  transition:
+    background-color 0.15s ease,
+    color 0.15s ease;
 
   &--active {
     background-color: var(--color-white);

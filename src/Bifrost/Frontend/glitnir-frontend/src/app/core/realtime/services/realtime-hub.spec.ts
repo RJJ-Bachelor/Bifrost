@@ -1,3 +1,4 @@
+// written primarily by AI
 import { TestBed } from '@angular/core/testing';
 import { HubConnection, HubConnectionState } from '@microsoft/signalr';
 import { NotificationEventType, type NotificationMessage } from '../notification.model';
@@ -78,13 +79,12 @@ describe('RealtimeHub', () => {
     TestBed.configureTestingModule({});
     hub = TestBed.inject(RealtimeHub);
 
-    vi.spyOn(hub as unknown as { createConnection: (path: string) => HubConnection }, 'createConnection')
-      .mockImplementation((path: string) => {
-        fakeUrls.push(path);
-        const connection = buildFakeConnection();
-        fakeConnections.push(connection);
-        return connection as unknown as HubConnection;
-      });
+    vi.spyOn(hub as unknown as { createConnection: (path: string) => HubConnection }, 'createConnection').mockImplementation((path: string) => {
+      fakeUrls.push(path);
+      const connection = buildFakeConnection();
+      fakeConnections.push(connection);
+      return connection as unknown as HubConnection;
+    });
   });
 
   afterEach(async () => {
@@ -127,10 +127,7 @@ describe('RealtimeHub', () => {
 
       expect(fakeConnections).toHaveLength(2);
       expect(fakeConnections[0].stop).toHaveBeenCalledTimes(1);
-      expect(fakeUrls).toEqual([
-        '/api/students/notifications',
-        '/api/teachers/notifications',
-      ]);
+      expect(fakeUrls).toEqual(['/api/students/notifications', '/api/teachers/notifications']);
       expect(hub.status()).toBe(HubConnectionState.Connected);
     });
 

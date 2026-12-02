@@ -41,16 +41,8 @@ export class FaqFormDialog {
   });
 
   protected readonly faqForm = form(this.model, (path) => {
-    validate(path.question, ({ value }) =>
-      value().trim().length === 0
-        ? { kind: 'required', message: 'Skriv et spørgsmål' }
-        : null,
-    );
-    validate(path.answer, ({ value }) =>
-      value().trim().length === 0
-        ? { kind: 'required', message: 'Skriv et svar' }
-        : null,
-    );
+    validate(path.question, ({ value }) => (value().trim().length === 0 ? { kind: 'required', message: 'Skriv et spørgsmål' } : null));
+    validate(path.answer, ({ value }) => (value().trim().length === 0 ? { kind: 'required', message: 'Skriv et svar' } : null));
   });
 
   protected readonly submitting = signal(false);

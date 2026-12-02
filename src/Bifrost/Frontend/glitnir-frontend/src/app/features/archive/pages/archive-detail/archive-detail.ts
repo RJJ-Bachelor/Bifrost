@@ -4,12 +4,7 @@ import { Topbar } from '../../../../core/layout/topbar/topbar';
 import { Card } from '../../../../shared/components/card/card';
 import { Dialog } from '../../../../shared/components/dialog/dialog';
 import { FaqList, type FaqItem } from '../../../faq';
-import {
-  Chat,
-  QuestionList,
-  type HelpRequest,
-  type HelpRequestMessage,
-} from '../../../help-request';
+import { Chat, QuestionList, type HelpRequest, type HelpRequestMessage } from '../../../help-request';
 import { ArchiveApi, type ArchiveViewerRole } from '../../services/archive-api';
 import type { ArchivedConversation } from '../../archive.model';
 
@@ -59,13 +54,9 @@ export class ArchiveDetail {
     })),
   );
 
-  private readonly conversations = computed(
-    () => this.archive.value()?.conversations ?? [],
-  );
+  private readonly conversations = computed(() => this.archive.value()?.conversations ?? []);
 
-  protected readonly questionRows = computed<HelpRequest[]>(() =>
-    this.conversations().map(toQuestionRow),
-  );
+  protected readonly questionRows = computed<HelpRequest[]>(() => this.conversations().map(toQuestionRow));
 
   protected readonly selectedConversation = signal<ArchivedConversation | null>(null);
 

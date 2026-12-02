@@ -1,6 +1,6 @@
-import {Component, inject} from '@angular/core';
-import {Dialog} from '../../../../shared/components/dialog/dialog';
-import {NotificationAlertService} from '../../services/notification-alert.service';
+import { Component, inject } from '@angular/core';
+import { Dialog } from '../../../../shared/components/dialog/dialog';
+import { NotificationAlertService } from '../../services/notification-alert.service';
 
 @Component({
   selector: 'bifrost-notification-alert-dialog',

@@ -1,9 +1,5 @@
 <form (submit)="submit($event)">
-  <textarea
-    class="input-field message-form__textarea"
-    [placeholder]="placeholder()"
-    [formField]="messageForm.message"
-  ></textarea>
+  <textarea class="input-field message-form__textarea" [placeholder]="placeholder()" [formField]="messageForm.message"></textarea>
 
   <div class="message-form__error-slot">
     @if (error()) {
@@ -15,11 +11,7 @@
     }
   </div>
 
-  <button
-    type="submit"
-    class="btn btn--primary message-form__submit"
-    [disabled]="messageForm().invalid() || submitting()"
-  >
+  <button type="submit" class="btn btn--primary message-form__submit" [disabled]="messageForm().invalid() || submitting()">
     {{ submitLabel() }}
     <span class="icon-mask message-form__submit-icon"></span>
   </button>

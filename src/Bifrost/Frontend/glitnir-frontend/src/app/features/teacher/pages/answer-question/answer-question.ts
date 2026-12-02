@@ -14,15 +14,7 @@ import { AnswerDigitalChat } from './components/answer-digital-chat/answer-digit
 import { AnswerPhysicalActive } from './components/answer-physical-active/answer-physical-active';
 import { AnswerPhysicalPrepare } from './components/answer-physical-prepare/answer-physical-prepare';
 
-type AnswerViewState =
-  | 'loading'
-  | 'digital-chat'
-  | 'faq-answer'
-  | 'physical-prepare'
-  | 'physical-active'
-  | 'cancelled'
-  | 'closed'
-  | 'unsupported';
+type AnswerViewState = 'loading' | 'digital-chat' | 'faq-answer' | 'physical-prepare' | 'physical-active' | 'cancelled' | 'closed' | 'unsupported';
 
 @Component({
   imports: [Topbar, Card, AnswerDigitalChat, FaqCard, AnswerPhysicalPrepare, AnswerPhysicalActive],
@@ -43,31 +35,23 @@ export class AnswerQuestion {
   protected readonly session = this.sessionApi.getTeacherSession(() => this.id());
 
   constructor() {
-    this.realtime.notifications$
-      .pipe(takeUntilDestroyed())
-      .subscribe((notification) => {
-        if (notification.sessionId !== this.id()) return;
+    this.realtime.notifications$.pipe(takeUntilDestroyed()).subscribe((notification) => {
+      if (notification.sessionId !== this.id()) return;
 
-        if (
-          notification.eventType === NotificationEventType.SessionChanged &&
-          (notification.change === 'Cancelled' ||
-            notification.change === 'Cleared' ||
-            notification.change === 'Archived')
-        ) {
-          this.request.reload();
-        }
-      });
+      if (
+        notification.eventType === NotificationEventType.SessionChanged &&
+        (notification.change === 'Cancelled' || notification.change === 'Cleared' || notification.change === 'Archived')
+      ) {
+        this.request.reload();
+      }
+    });
   }
 
   protected readonly viewState = computed<AnswerViewState>(() => {
     const detail = this.request.value();
     if (detail === undefined) return 'loading';
     if (detail.status === 'cancelled') return 'cancelled';
-    if (
-      detail.status === 'completedByDigital' ||
-      detail.status === 'completedByPhysical' ||
-      detail.status === 'completedByFaq'
-    ) {
+    if (detail.status === 'completedByDigital' || detail.status === 'completedByPhysical' || detail.status === 'completedByFaq') {
       return 'closed';
     }
     if (detail.status === 'awaitingFaq' || detail.status === 'awaitingConfirmation') {
@@ -102,46 +86,30 @@ export class AnswerQuestion {
   protected readonly actionError = signal<string | null>(null);
 
   protected sendAnswer(text: string): void {
-    this.runAction(
-      this.helpRequestApi.answerTeacherRequest(this.requestId(), text),
-      'Kunne ikke sende svaret. Prøv igen.',
-      () => this.backToSession(),
-    );
+    this.runAction(this.helpRequestApi.answerTeacherRequest(this.requestId(), text), 'Kunne ikke sende svaret. Prøv igen.', () => this.backToSession());
   }
 
   protected submitFaqAnswer(submission: FaqAnswerSubmission): void {
     this.runAction(
-      this.helpRequestApi.answerTeacherRequest(
-        this.requestId(),
-        submission.text,
-        submission.question,
-      ),
+      this.helpRequestApi.answerTeacherRequest(this.requestId(), submission.text, submission.question),
       'Kunne ikke sende FAQ-svaret. Prøv igen.',
       () => this.backToSession(),
     );
   }
 
   protected start(): void {
-    this.runAction(
-      this.helpRequestApi.changeTeacherStatus(this.requestId(), 'start'),
-      'Kunne ikke starte hjælpen. Prøv igen.',
-      () => this.request.reload(),
-    );
+    this.runAction(this.helpRequestApi.changeTeacherStatus(this.requestId(), 'start'), 'Kunne ikke starte hjælpen. Prøv igen.', () => this.request.reload());
   }
 
   protected complete(): void {
-    this.runAction(
-      this.helpRequestApi.changeTeacherStatus(this.requestId(), 'complete'),
-      'Kunne ikke afslutte hjælpen. Prøv igen.',
-      () => this.backToSession(),
+    this.runAction(this.helpRequestApi.changeTeacherStatus(this.requestId(), 'complete'), 'Kunne ikke afslutte hjælpen. Prøv igen.', () =>
+      this.backToSession(),
     );
   }
 
   protected cancel(): void {
-    this.runAction(
-      this.helpRequestApi.changeTeacherStatus(this.requestId(), 'cancel'),
-      'Spørgsmålet kunne ikke lægges tilbage i køen. Prøv igen.',
-      () => this.backToSession(),
+    this.runAction(this.helpRequestApi.changeTeacherStatus(this.requestId(), 'cancel'), 'Spørgsmålet kunne ikke lægges tilbage i køen. Prøv igen.', () =>
+      this.backToSession(),
     );
   }
 

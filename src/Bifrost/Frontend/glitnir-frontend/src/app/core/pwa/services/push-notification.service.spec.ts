@@ -1,14 +1,15 @@
-import {provideHttpClient} from '@angular/common/http';
-import {HttpTestingController, provideHttpClientTesting} from '@angular/common/http/testing';
-import {signal} from '@angular/core';
-import {TestBed} from '@angular/core/testing';
-import {Subject} from 'rxjs';
-import {UserRole} from '../../auth/auth.model';
-import {AuthStore} from '../../auth/services/auth-store';
-import {NotificationEventType, NotificationMessage} from '../../realtime/notification.model';
-import {RealtimeHub} from '../../realtime/services/realtime-hub';
-import {PushNotificationService} from './push-notification.service';
-import {PwaService} from './pwa.service';
+// written primarily by AI
+import { provideHttpClient } from '@angular/common/http';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { Subject } from 'rxjs';
+import { UserRole } from '../../auth/auth.model';
+import { AuthStore } from '../../auth/services/auth-store';
+import { NotificationEventType, NotificationMessage } from '../../realtime/notification.model';
+import { RealtimeHub } from '../../realtime/services/realtime-hub';
+import { PushNotificationService } from './push-notification.service';
+import { PwaService } from './pwa.service';
 
 // Valid 65-byte uncompressed P-256 public key (starts with 0x04) in base64url.
 const VAPID_KEY_A = 'B' + 'A'.repeat(86);
@@ -60,7 +61,7 @@ describe('PushNotificationService', () => {
       getKey: vi.fn(),
       toJSON: () => ({
         endpoint,
-        keys: {p256dh: 'p256dh-key', auth: 'auth-key'},
+        keys: { p256dh: 'p256dh-key', auth: 'auth-key' },
       }),
       unsubscribe,
     } as unknown as PushSubscription & { unsubscribe: ReturnType<typeof vi.fn> };
@@ -75,8 +76,7 @@ describe('PushNotificationService', () => {
 
     Object.defineProperty(window, 'PushManager', {
       configurable: true,
-      value: function PushManager() {
-      },
+      value: function PushManager() {},
     });
 
     const NotificationStub = Object.assign(vi.fn(), {
@@ -184,7 +184,7 @@ describe('PushNotificationService', () => {
       const req = httpMock.expectOne('/api/teachers/notifications/push/public-key');
       expect(req.request.method).toBe('GET');
       expect(req.request.withCredentials).toBe(true);
-      req.flush({publicKey: VAPID_KEY_A});
+      req.flush({ publicKey: VAPID_KEY_A });
     });
 
     await vi.waitFor(() => {
@@ -228,13 +228,11 @@ describe('PushNotificationService', () => {
     const enablePromise = service.enable();
 
     await vi.waitFor(() => {
-      httpMock.expectOne('/api/students/notifications/push/public-key').flush({publicKey: VAPID_KEY_A});
+      httpMock.expectOne('/api/students/notifications/push/public-key').flush({ publicKey: VAPID_KEY_A });
     });
 
     await vi.waitFor(() => {
-      httpMock
-        .expectOne('/api/students/notifications/push/subscriptions')
-        .flush({message: 'Bad request'}, {status: 400, statusText: 'Bad Request'});
+      httpMock.expectOne('/api/students/notifications/push/subscriptions').flush({ message: 'Bad request' }, { status: 400, statusText: 'Bad Request' });
     });
 
     const result = await enablePromise;
@@ -272,7 +270,7 @@ describe('PushNotificationService', () => {
     await vi.waitFor(() => {
       const delReq = httpMock.expectOne('/api/students/notifications/push/subscriptions');
       expect(delReq.request.method).toBe('DELETE');
-      expect(delReq.request.body).toEqual({endpoint: existingSub.endpoint});
+      expect(delReq.request.body).toEqual({ endpoint: existingSub.endpoint });
       delReq.flush(null);
     });
 
@@ -317,18 +315,15 @@ describe('PushNotificationService', () => {
   });
 
   it('unsubscribes an existing browser subscription when the server VAPID public key has rotated', async () => {
-    const staleSub = createFakeSubscription(
-      'https://push.services.mozilla.com/wpush/v2/stale',
-      base64UrlToArrayBuffer(VAPID_KEY_A),
-    );
+    const staleSub = createFakeSubscription('https://push.services.mozilla.com/wpush/v2/stale', base64UrlToArrayBuffer(VAPID_KEY_A));
     getSubscriptionMock.mockResolvedValue(staleSub);
 
     const service = TestBed.inject(PushNotificationService);
-    userSignal.set({userId: 'student-1'});
+    userSignal.set({ userId: 'student-1' });
     TestBed.tick();
 
     await vi.waitFor(() => {
-      httpMock.expectOne('/api/students/notifications/push/public-key').flush({publicKey: VAPID_KEY_B});
+      httpMock.expectOne('/api/students/notifications/push/public-key').flush({ publicKey: VAPID_KEY_B });
     });
 
     await vi.waitFor(() => {
@@ -379,7 +374,7 @@ describe('PushNotificationService', () => {
       });
     });
   });
-  
+
   it('does not show a local notification when the tab is visible and focused', async () => {
     currentPermission = 'granted';
     Object.defineProperty(document, 'visibilityState', {

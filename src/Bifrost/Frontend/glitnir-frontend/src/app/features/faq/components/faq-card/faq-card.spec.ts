@@ -1,3 +1,4 @@
+// written primarily by AI
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { FaqAnswerSubmission, FaqCard } from './faq-card';
 
@@ -20,11 +21,7 @@ interface SetupResult {
   submissions: FaqAnswerSubmission[];
 }
 
-function setup(inputs: {
-  question: string;
-  busy?: boolean;
-  editable?: boolean;
-}): SetupResult {
+function setup(inputs: { question: string; busy?: boolean; editable?: boolean }): SetupResult {
   TestBed.configureTestingModule({});
 
   const fixture = TestBed.createComponent(FaqCard);

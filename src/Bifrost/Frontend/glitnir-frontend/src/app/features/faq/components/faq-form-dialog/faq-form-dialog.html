@@ -12,14 +12,8 @@
       <p class="form-error">{{ error() }}</p>
     }
     <div class="form-actions">
-      <button type="button" class="btn btn--secondary" (click)="cancel()">
-        Annuller
-      </button>
-      <button
-        type="submit"
-        class="btn btn--primary"
-        [disabled]="faqForm().invalid() || submitting()"
-      >
+      <button type="button" class="btn btn--secondary" (click)="cancel()">Annuller</button>
+      <button type="submit" class="btn btn--primary" [disabled]="faqForm().invalid() || submitting()">
         {{ showSubmitting() ? 'Gemmer...' : 'Gem' }}
       </button>
     </div>

@@ -1,3 +1,4 @@
+// written primarily by AI
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { SessionApi } from '../../../../../session';
@@ -23,15 +24,13 @@ describe('SessionResetDialog', () => {
 
   function setup(
     open: boolean,
-    generation: number = 1,
+    generation = 1,
   ): {
     fixture: ComponentFixture<SessionResetDialog>;
     component: SessionResetDialogInternals;
   } {
     sessionApiMock = {
-      clearSession: vi.fn(() =>
-        of({ sessionId: 'session-1', currentGeneration: 2, lastClearedAtUtc: '2026-10-25T12:00:00Z' }),
-      ),
+      clearSession: vi.fn(() => of({ sessionId: 'session-1', currentGeneration: 2, lastClearedAtUtc: '2026-10-25T12:00:00Z' })),
     };
 
     TestBed.configureTestingModule({
@@ -58,9 +57,7 @@ describe('SessionResetDialog', () => {
 
     it('resets to null when the dialog is reopened', () => {
       const { fixture, component } = setup(true);
-      sessionApiMock.clearSession.mockReturnValue(
-        throwError(() => new Error('boom')),
-      );
+      sessionApiMock.clearSession.mockReturnValue(throwError(() => new Error('boom')));
       component.confirm();
       expect(component.error()).toBe('Kunne ikke rydde sessionsdata. Prøv igen.');
 
@@ -112,9 +109,7 @@ describe('SessionResetDialog', () => {
 
     it('sets the error and does not emit cleared when the API fails', () => {
       const { fixture, component } = setup(true);
-      sessionApiMock.clearSession.mockReturnValue(
-        throwError(() => new Error('boom')),
-      );
+      sessionApiMock.clearSession.mockReturnValue(throwError(() => new Error('boom')));
 
       const clearedSpy = vi.fn();
       fixture.componentInstance.cleared.subscribe(clearedSpy);

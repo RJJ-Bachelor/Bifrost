@@ -1,8 +1,6 @@
+// written primarily by AI
 import { provideHttpClient } from '@angular/common/http';
-import {
-  HttpTestingController,
-  provideHttpClientTesting,
-} from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { TestBed } from '@angular/core/testing';
 import { Identity } from '../auth.model';
 import { AuthStore } from './auth-store';
@@ -97,9 +95,7 @@ describe('AuthStore', () => {
   it('clears the identity when the request fails', async () => {
     const promise = store.loadIdentity('teacher');
 
-    http
-      .expectOne('/api/teachers/me')
-      .flush('Unauthorized', { status: 401, statusText: 'Unauthorized' });
+    http.expectOne('/api/teachers/me').flush('Unauthorized', { status: 401, statusText: 'Unauthorized' });
     await promise;
 
     expect(store.isAuthenticated()).toBe(false);

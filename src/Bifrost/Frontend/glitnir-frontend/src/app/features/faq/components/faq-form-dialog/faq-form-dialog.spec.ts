@@ -1,3 +1,4 @@
+// written primarily by AI
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { FaqApi } from '../../services/faq-api';
@@ -120,11 +121,7 @@ describe('FaqFormDialog', () => {
 
       component.submit(new Event('submit'));
 
-      expect(faqApiMock.createFaq).toHaveBeenCalledWith(
-        'session-1',
-        'New Q',
-        'New A',
-      );
+      expect(faqApiMock.createFaq).toHaveBeenCalledWith('session-1', 'New Q', 'New A');
       expect(savedSpy).toHaveBeenCalledWith({
         question: 'New Q',
         answer: 'New A',

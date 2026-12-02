@@ -1,3 +1,4 @@
+// written primarily by AI
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { CodeCard } from './code-card';
 
@@ -22,11 +23,13 @@ describe('CodeCard', () => {
     vi.useRealTimers();
   });
 
-  function setup(options: {
-    label?: string;
-    code?: string | null;
-    loading?: boolean;
-  } = {}): {
+  function setup(
+    options: {
+      label?: string;
+      code?: string | null;
+      loading?: boolean;
+    } = {},
+  ): {
     fixture: ComponentFixture<CodeCard>;
     component: CodeCardInternals;
     button: HTMLButtonElement;

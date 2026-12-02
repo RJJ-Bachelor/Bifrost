@@ -25,11 +25,7 @@ export class MessageForm {
 
   protected readonly model = signal<MessageFormModel>({ message: '' });
   protected readonly messageForm = form(this.model, (path) => {
-    validate(path.message, ({ value }) =>
-      value().trim().length === 0
-        ? { kind: 'required', message: 'Skriv venligst et spørgsmål' }
-        : null,
-    );
+    validate(path.message, ({ value }) => (value().trim().length === 0 ? { kind: 'required', message: 'Skriv venligst et spørgsmål' } : null));
   });
 
   protected submit(event: Event): void {

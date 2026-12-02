@@ -1,11 +1,12 @@
-import {TestBed} from '@angular/core/testing';
-import {PwaService} from './pwa.service';
+// written primarily by AI
+import { TestBed } from '@angular/core/testing';
+import { PwaService } from './pwa.service';
 
 describe('PwaService', () => {
   beforeAll(() => {
     Object.defineProperty(window, 'matchMedia', {
       writable: true,
-      value: vi.fn(() => ({matches: false})),
+      value: vi.fn(() => ({ matches: false })),
     });
   });
 
@@ -86,5 +87,4 @@ describe('PwaService', () => {
     expect(service.isSupported).toBe(false);
     expect(service.registration()).toBeNull();
   });
-
 });

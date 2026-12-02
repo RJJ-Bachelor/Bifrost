@@ -3,10 +3,7 @@
 } @else {
   <div class="question-list">
     @for (item of visible(); track item.id) {
-      <bifrost-list-row
-        [muted]="!isClickable(item)"
-        (click)="questionSelected.emit(item)"
-      >
+      <bifrost-list-row [muted]="!isClickable(item)" (click)="questionSelected.emit(item)">
         <span left class="question-list__message">{{ item.message }}</span>
         <span right class="badge" [class.badge--muted]="!isClickable(item)">
           {{ label(item.status) }}

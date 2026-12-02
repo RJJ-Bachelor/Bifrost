@@ -1,11 +1,6 @@
 <bifrost-topbar>
   <div topbar-right class="teacher-topbar-actions">
-    <button
-      type="button"
-      class="topbar-btn settings-button"
-      aria-label="Indstillinger"
-      (click)="openSettingsDialog()"
-    >
+    <button type="button" class="topbar-btn settings-button" aria-label="Indstillinger" (click)="openSettingsDialog()">
       <span class="icon-mask settings-button__icon" aria-hidden="true"></span>
       <span class="settings-button__label">Indstillinger</span>
     </button>
@@ -36,52 +31,23 @@
           Opret en ny session eller tilmeld dig via kode.
         </p>
       } @else {
-        <bifrost-session-list
-          [sessions]="sessions.value()"
-          (sessionSelected)="navigateToSession($event)"
-        />
+        <bifrost-session-list [sessions]="sessions.value()" (sessionSelected)="navigateToSession($event)" />
       }
     }
   </bifrost-card>
 </div>
 
-<bifrost-dialog
-  [open]="joinDialogOpen()"
-  title="Tilmeld via kode"
-  (closed)="closeJoinDialog()"
->
-  <bifrost-session-join-form
-    [error]="joinError()"
-    [showCancel]="true"
-    (joined)="joinSession($event)"
-    (cancelled)="closeJoinDialog()"
-  />
+<bifrost-dialog [open]="joinDialogOpen()" title="Tilmeld via kode" (closed)="closeJoinDialog()">
+  <bifrost-session-join-form [error]="joinError()" [showCancel]="true" (joined)="joinSession($event)" (cancelled)="closeJoinDialog()" />
 </bifrost-dialog>
 
-<bifrost-dialog
-  [open]="createDialogOpen()"
-  title="Opret session"
-  (closed)="closeCreateDialog()"
->
-  <bifrost-session-create-form
-    [error]="createError()"
-    [showCancel]="true"
-    (created)="createSession($event)"
-    (cancelled)="closeCreateDialog()"
-  />
+<bifrost-dialog [open]="createDialogOpen()" title="Opret session" (closed)="closeCreateDialog()">
+  <bifrost-session-create-form [error]="createError()" [showCancel]="true" (created)="createSession($event)" (cancelled)="closeCreateDialog()" />
 </bifrost-dialog>
 
-<bifrost-settings-dialog
-  [open]="settingsDialogOpen()"
-  (closed)="closeSettingsDialog()"
-/>
+<bifrost-settings-dialog [open]="settingsDialogOpen()" (closed)="closeSettingsDialog()" />
 
-<bifrost-status-dialog
-  [open]="createSuccess()"
-  [message]="createSuccessMessage()"
-  size="md"
-  (closed)="closeSuccessDialog()"
->
+<bifrost-status-dialog [open]="createSuccess()" [message]="createSuccessMessage()" size="md" (closed)="closeSuccessDialog()">
   @if (createdSession(); as session) {
     <div class="created-session-codes">
       <bifrost-code-card label="Studerende-kode" [code]="session.code" />

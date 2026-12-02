@@ -1,13 +1,4 @@
-import {
-  afterRenderEffect,
-  Component,
-  computed,
-  ElementRef,
-  input,
-  output,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { afterRenderEffect, Component, computed, ElementRef, input, output, signal, viewChild } from '@angular/core';
 import { AuthorRole, HelpRequestMessage } from '../../help-request.model';
 
 @Component({

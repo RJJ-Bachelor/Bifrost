@@ -1,3 +1,4 @@
+// written primarily by AI
 import { HttpErrorResponse } from '@angular/common/http';
 import { signal } from '@angular/core';
 import { ComponentFixture, TestBed } from '@angular/core/testing';
@@ -213,15 +214,11 @@ describe('SettingsDialog', () => {
       component.model.set({ code: 'ABCD1234' });
       fixture.detectChanges();
 
-      authApiMock.redeemIdentityTransferCode.mockReturnValueOnce(
-        throwError(() => new HttpErrorResponse({ status: 429 })),
-      );
+      authApiMock.redeemIdentityTransferCode.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 429 })));
       component.redeem(new Event('submit'));
       expect(component.importError()).toBe('For mange forsøg. Vent et øjeblik og prøv igen.');
 
-      authApiMock.redeemIdentityTransferCode.mockReturnValueOnce(
-        throwError(() => new HttpErrorResponse({ status: 400 })),
-      );
+      authApiMock.redeemIdentityTransferCode.mockReturnValueOnce(throwError(() => new HttpErrorResponse({ status: 400 })));
       component.redeem(new Event('submit'));
       expect(component.importError()).toBe('Koden er ugyldig eller udløbet. Prøv igen.');
     });

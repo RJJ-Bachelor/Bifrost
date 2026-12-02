@@ -1,19 +1,12 @@
+// written primarily by AI
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, of } from 'rxjs';
 import { FaqApi } from '../../../faq';
-import {
-  HelpRequestApi,
-  type HelpRequest,
-  type HelpRequestStatus,
-  type HelpType,
-} from '../../../help-request';
+import { HelpRequestApi, type HelpRequest, type HelpRequestStatus, type HelpType } from '../../../help-request';
 import { SessionApi } from '../../../session';
 import { RealtimeHub } from '../../../../core/realtime/services/realtime-hub';
-import {
-  NotificationEventType,
-  type NotificationMessage,
-} from '../../../../core/realtime/notification.model';
+import { NotificationEventType, type NotificationMessage } from '../../../../core/realtime/notification.model';
 import { fakeResource } from '../../../../../test-utils/fake-resource';
 import { makeNotification } from '../../../../../test-utils/notification';
 import { StudentSession } from './student-session';
@@ -72,9 +65,7 @@ describe('StudentSession', () => {
       lastClearedAtUtc: null,
     });
     const statusResource = fakeResource({ waitingCount: 0, estimatedWaitMinutes: 0 });
-    const requestsResource = fakeResource(
-      Array.from({ length: questionCount }, (_, i) => makeRequest(i)),
-    );
+    const requestsResource = fakeResource(Array.from({ length: questionCount }, (_, i) => makeRequest(i)));
     const queueResource = fakeResource({ ownRequestId: null });
     const faqResource = fakeResource<unknown[]>([]);
     const generationsResource = fakeResource<unknown[]>([]);
@@ -135,23 +126,20 @@ describe('StudentSession', () => {
       { questions: 3, expected: 3 },
       { questions: 5, expected: 4 },
       { questions: 10, expected: 9 },
-    ])(
-      'returns $expected archive slots for $questions questions',
-      ({ questions, expected }) => {
-        const { fixture } = setup(questions);
-        const component = fixture.componentInstance as unknown as {
-          archiveVisibleCount: () => number;
-        };
-        expect(component.archiveVisibleCount()).toBe(expected);
-      },
-    );
+    ])('returns $expected archive slots for $questions questions', ({ questions, expected }) => {
+      const { fixture } = setup(questions);
+      const component = fixture.componentInstance as unknown as {
+        archiveVisibleCount: () => number;
+      };
+      expect(component.archiveVisibleCount()).toBe(expected);
+    });
   });
 
   describe('openQuestion', () => {
-    type ComponentAccess = {
+    interface ComponentAccess {
       openQuestion: (request: HelpRequest) => void;
       selectedRequest: () => HelpRequest | null;
-    };
+    }
 
     it('opens the conversation dialog for completed digital requests', () => {
       const { fixture } = setup(0);
@@ -216,9 +204,7 @@ describe('StudentSession', () => {
     it('reloads faq when the session change is FaqAnswered', () => {
       const { notifications, reloads } = setup(0);
 
-      notifications.next(
-        makeNotification({ eventType: NotificationEventType.SessionChanged, change: 'FaqAnswered' }),
-      );
+      notifications.next(makeNotification({ eventType: NotificationEventType.SessionChanged, change: 'FaqAnswered' }));
 
       expect(reloads.faq).toHaveBeenCalled();
     });
@@ -226,9 +212,7 @@ describe('StudentSession', () => {
     it('reloads the session when the change is Cleared', () => {
       const { notifications, reloads } = setup(0);
 
-      notifications.next(
-        makeNotification({ eventType: NotificationEventType.SessionChanged, change: 'Cleared' }),
-      );
+      notifications.next(makeNotification({ eventType: NotificationEventType.SessionChanged, change: 'Cleared' }));
 
       expect(reloads.session).toHaveBeenCalled();
     });
@@ -236,9 +220,7 @@ describe('StudentSession', () => {
     it('reloads the session and archives when the change is Archived', () => {
       const { notifications, reloads } = setup(0);
 
-      notifications.next(
-        makeNotification({ eventType: NotificationEventType.SessionChanged, change: 'Archived' }),
-      );
+      notifications.next(makeNotification({ eventType: NotificationEventType.SessionChanged, change: 'Archived' }));
 
       expect(reloads.session).toHaveBeenCalled();
       expect(reloads.generations).toHaveBeenCalled();
@@ -247,9 +229,7 @@ describe('StudentSession', () => {
     it('ignores events from other sessions', () => {
       const { notifications, reloads } = setup(0);
 
-      notifications.next(
-        makeNotification({ eventType: NotificationEventType.SessionChanged, sessionId: 'other' }),
-      );
+      notifications.next(makeNotification({ eventType: NotificationEventType.SessionChanged, sessionId: 'other' }));
 
       expect(reloads.status).not.toHaveBeenCalled();
       expect(reloads.queue).not.toHaveBeenCalled();
@@ -261,9 +241,7 @@ describe('StudentSession', () => {
     it('ignores non-SessionChanged events', () => {
       const { notifications, reloads } = setup(0);
 
-      notifications.next(
-        makeNotification({ eventType: NotificationEventType.HelpRequestCreated }),
-      );
+      notifications.next(makeNotification({ eventType: NotificationEventType.HelpRequestCreated }));
 
       expect(reloads.status).not.toHaveBeenCalled();
       expect(reloads.queue).not.toHaveBeenCalled();

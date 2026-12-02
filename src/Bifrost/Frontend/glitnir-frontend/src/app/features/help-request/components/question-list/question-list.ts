@@ -13,11 +13,7 @@ const STATUS_LABELS: Record<HelpRequestStatus, string> = {
   cancelled: 'Annulleret',
 };
 
-const OPEN_STATUSES: HelpRequestStatus[] = [
-  'pending',
-  'active',
-  'awaitingConfirmation',
-];
+const OPEN_STATUSES: HelpRequestStatus[] = ['pending', 'active', 'awaitingConfirmation'];
 
 @Component({
   selector: 'bifrost-question-list',
@@ -29,9 +25,7 @@ export class QuestionList {
   readonly items = input.required<HelpRequest[]>();
 
   protected readonly visible = computed(() =>
-    [...this.items()]
-      .filter((item) => item.status !== 'cancelled')
-      .sort((a, b) => b.requestNumber - a.requestNumber),
+    [...this.items()].filter((item) => item.status !== 'cancelled').sort((a, b) => b.requestNumber - a.requestNumber),
   );
 
   readonly questionSelected = output<HelpRequest>();

@@ -111,50 +111,26 @@ export class SessionApi {
   }
 
   archiveSession(id: string, expectedGeneration: number, title: string): Observable<ArchiveResult> {
-    return this.http.post<ArchiveResult>(
-      `/api/teachers/sessions/${id}/archive`,
-      { expectedGeneration, title },
-      { withCredentials: true },
-    );
+    return this.http.post<ArchiveResult>(`/api/teachers/sessions/${id}/archive`, { expectedGeneration, title }, { withCredentials: true });
   }
 
   clearSession(id: string, expectedGeneration: number): Observable<void> {
-    return this.http.post<void>(
-      `/api/teachers/sessions/${id}/clear`,
-      { expectedGeneration },
-      { withCredentials: true },
-    );
+    return this.http.post<void>(`/api/teachers/sessions/${id}/clear`, { expectedGeneration }, { withCredentials: true });
   }
 
   joinSession(code: string): Observable<StudentSessionSummary> {
-    return this.http.post<StudentSessionSummary>(
-      '/api/students/sessions/join',
-      { code },
-      { withCredentials: true },
-    );
+    return this.http.post<StudentSessionSummary>('/api/students/sessions/join', { code }, { withCredentials: true });
   }
 
   joinTeacherSession(code: string): Observable<TeacherSessionDetail> {
-    return this.http.post<TeacherSessionDetail>(
-      '/api/teachers/sessions/join',
-      { code },
-      { withCredentials: true },
-    );
+    return this.http.post<TeacherSessionDetail>('/api/teachers/sessions/join', { code }, { withCredentials: true });
   }
 
   createSession(title: string): Observable<TeacherSessionDetail> {
-    return this.http.post<TeacherSessionDetail>(
-      '/api/teachers/sessions',
-      { title },
-      { withCredentials: true },
-    );
+    return this.http.post<TeacherSessionDetail>('/api/teachers/sessions', { title }, { withCredentials: true });
   }
 
   renameSession(id: string, title: string): Observable<TeacherSessionDetail> {
-    return this.http.patch<TeacherSessionDetail>(
-      `/api/teachers/sessions/${id}`,
-      { title },
-      { withCredentials: true },
-    );
+    return this.http.patch<TeacherSessionDetail>(`/api/teachers/sessions/${id}`, { title }, { withCredentials: true });
   }
 }

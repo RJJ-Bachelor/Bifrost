@@ -1,5 +1,6 @@
-import {ComponentFixture, TestBed} from '@angular/core/testing';
-import {WelcomeDialog} from './welcome-dialog';
+// written primarily by AI
+import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { WelcomeDialog } from './welcome-dialog';
 
 describe('WelcomeDialog', () => {
   let fixture: ComponentFixture<WelcomeDialog>;

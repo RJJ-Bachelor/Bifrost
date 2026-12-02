@@ -1,3 +1,4 @@
+/* written primarily by AI */
 :host {
   display: block;
 }
@@ -13,7 +14,9 @@
   font-family: inherit;
   text-align: center;
   cursor: pointer;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
 
   &:hover:not(:disabled) {
     border-color: var(--color-primary);

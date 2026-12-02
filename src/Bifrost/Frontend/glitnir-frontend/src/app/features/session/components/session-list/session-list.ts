@@ -12,7 +12,5 @@ export class SessionList {
   readonly sessions = input.required<readonly SessionListItem[]>();
   readonly sessionSelected = output<SessionListItem>();
 
-  protected readonly showWaiting = computed(() =>
-    this.sessions().some((session) => session.waitingCount !== undefined),
-  );
+  protected readonly showWaiting = computed(() => this.sessions().some((session) => session.waitingCount !== undefined));
 }

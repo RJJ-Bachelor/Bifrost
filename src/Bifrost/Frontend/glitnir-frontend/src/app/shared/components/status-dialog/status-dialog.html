@@ -3,8 +3,6 @@
     <div class="icon-mask status-icon" aria-hidden="true"></div>
     <h2 class="status-title">{{ message() }}</h2>
     <ng-content />
-    <button type="button" class="btn btn--primary" (click)="closed.emit()">
-      OK
-    </button>
+    <button type="button" class="btn btn--primary" (click)="closed.emit()">OK</button>
   </div>
 </bifrost-dialog>

@@ -1,19 +1,9 @@
 <div class="toggle">
-  <button
-    type="button"
-    class="toggle__option"
-    [class.toggle__option--active]="value() === 'physical'"
-    (click)="valueChange.emit('physical')"
-  >
+  <button type="button" class="toggle__option" [class.toggle__option--active]="value() === 'physical'" (click)="valueChange.emit('physical')">
     <span class="icon-mask icon--physical"></span>
     Fysisk
   </button>
-  <button
-    type="button"
-    class="toggle__option"
-    [class.toggle__option--active]="value() === 'digital'"
-    (click)="valueChange.emit('digital')"
-  >
+  <button type="button" class="toggle__option" [class.toggle__option--active]="value() === 'digital'" (click)="valueChange.emit('digital')">
     <span class="icon-mask icon--digital"></span>
     Digitalt
   </button>

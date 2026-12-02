@@ -1,10 +1,5 @@
-<dialog
-  #dialogEl
-  class="dialog"
-  [class.dialog--sm]="size() === 'sm'"
-  (cancel)="cancel($event)"
-  (click)="closeOnBackdrop($event)"
->
+<!-- eslint-disable-next-line @angular-eslint/template/click-events-have-key-events, @angular-eslint/template/interactive-supports-focus -->
+<dialog #dialogEl class="dialog" [class.dialog--sm]="size() === 'sm'" (cancel)="cancel($event)" (click)="closeOnBackdrop($event)">
   <div class="dialog__content">
     @if (title() || showClose()) {
       <header class="dialog__header">
@@ -12,12 +7,7 @@
           <h2 class="dialog__title">{{ title() }}</h2>
         }
         @if (showClose()) {
-          <button
-            type="button"
-            class="dialog__close"
-            (click)="closed.emit()"
-            aria-label="Luk"
-          ></button>
+          <button type="button" class="dialog__close" (click)="closed.emit()" aria-label="Luk"></button>
         }
       </header>
     }

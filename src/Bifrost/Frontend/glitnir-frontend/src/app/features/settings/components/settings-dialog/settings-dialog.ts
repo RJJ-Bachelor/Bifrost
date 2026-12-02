@@ -1,13 +1,13 @@
-import {HttpErrorResponse} from '@angular/common/http';
-import {Component, inject, input, linkedSignal, output, signal} from '@angular/core';
-import {FormField, form, required, validate} from '@angular/forms/signals';
-import {IdentityTransferCode} from '../../../../core/auth/auth.model';
-import {AuthApi} from '../../../../core/auth/services/auth-api';
-import {PushNotificationService} from '../../../../core/pwa/services/push-notification.service';
-import {PwaService} from '../../../../core/pwa/services/pwa.service';
-import {CodeCard} from '../../../../shared/components/code-card/code-card';
-import {Dialog} from '../../../../shared/components/dialog/dialog';
-import {delayedSignal} from '../../../../shared/utils/delayed-signal';
+import { HttpErrorResponse } from '@angular/common/http';
+import { Component, inject, input, linkedSignal, output, signal } from '@angular/core';
+import { FormField, form, required, validate } from '@angular/forms/signals';
+import { IdentityTransferCode } from '../../../../core/auth/auth.model';
+import { AuthApi } from '../../../../core/auth/services/auth-api';
+import { PushNotificationService } from '../../../../core/pwa/services/push-notification.service';
+import { PwaService } from '../../../../core/pwa/services/pwa.service';
+import { CodeCard } from '../../../../shared/components/code-card/code-card';
+import { Dialog } from '../../../../shared/components/dialog/dialog';
+import { delayedSignal } from '../../../../shared/utils/delayed-signal';
 
 type TransferStep = 'choose' | 'share' | 'import';
 
@@ -38,14 +38,12 @@ export class SettingsDialog {
 
   protected readonly model = linkedSignal<boolean, ImportFormModel>({
     source: () => this.open(),
-    computation: () => ({code: ''}),
+    computation: () => ({ code: '' }),
   });
 
   protected readonly importForm = form(this.model, (path) => {
     required(path.code);
-    validate(path.code, ({value}) =>
-      value().trim().length > 0 ? null : {kind: 'required'},
-    );
+    validate(path.code, ({ value }) => (value().trim().length > 0 ? null : { kind: 'required' }));
   });
 
   protected readonly transferCode = linkedSignal<boolean, IdentityTransferCode | null>({

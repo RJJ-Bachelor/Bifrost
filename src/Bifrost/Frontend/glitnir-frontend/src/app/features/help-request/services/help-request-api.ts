@@ -159,9 +159,7 @@ function mapSummary(dto: HelpRequestSummaryDto): HelpRequest {
 
 function mapDetail(dto: HelpRequestDetailDto): HelpRequestDetail {
   const messages = dto.messages.map(mapMessage);
-  const questionMessage =
-    messages.find((m) => m.messageType === 'studentQuestion') ??
-    messages.find((m) => m.messageType === 'faqQuestion');
+  const questionMessage = messages.find((m) => m.messageType === 'studentQuestion') ?? messages.find((m) => m.messageType === 'faqQuestion');
 
   return {
     id: dto.id,
@@ -236,38 +234,22 @@ export class HelpRequestApi {
   }
 
   createHelpRequest(sessionId: string, input: CreateHelpRequestInput): Observable<HelpRequest> {
-    return this.http.post<HelpRequest>(
-      `/api/students/sessions/${sessionId}/requests`,
-      input,
-      { withCredentials: true },
-    );
+    return this.http.post<HelpRequest>(`/api/students/sessions/${sessionId}/requests`, input, { withCredentials: true });
   }
 
   cancelRequest(requestId: string): Observable<HelpRequest> {
-    return this.http.patch<HelpRequest>(
-      `/api/students/requests/${requestId}/status`,
-      { action: 'Cancel' },
-      { withCredentials: true },
-    );
+    return this.http.patch<HelpRequest>(`/api/students/requests/${requestId}/status`, { action: 'Cancel' }, { withCredentials: true });
   }
 
   respondToFaq(requestId: string, accept: boolean): Observable<HelpRequestDetail> {
     return this.http
-      .patch<HelpRequestDetailDto>(
-        `/api/students/requests/${requestId}/faq`,
-        { accept },
-        { withCredentials: true },
-      )
+      .patch<HelpRequestDetailDto>(`/api/students/requests/${requestId}/faq`, { accept }, { withCredentials: true })
       .pipe(map((dto) => mapDetail(dto)));
   }
 
   addStudentMessage(requestId: string, text: string): Observable<HelpRequestDetail> {
     return this.http
-      .post<HelpRequestDetailDto>(
-        `/api/students/requests/${requestId}/messages`,
-        { text },
-        { withCredentials: true },
-      )
+      .post<HelpRequestDetailDto>(`/api/students/requests/${requestId}/messages`, { text }, { withCredentials: true })
       .pipe(map((dto) => mapDetail(dto)));
   }
 
@@ -304,11 +286,7 @@ export class HelpRequestApi {
   }
 
   takeNext(sessionId: string): Observable<TeacherHelpRequest | null> {
-    return this.http.post<TeacherHelpRequest | null>(
-      `/api/teachers/sessions/${sessionId}/queue/take-next`,
-      null,
-      { withCredentials: true },
-    );
+    return this.http.post<TeacherHelpRequest | null>(`/api/teachers/sessions/${sessionId}/queue/take-next`, null, { withCredentials: true });
   }
 
   getTeacherRequest(id: () => string | null): HttpResourceRef<HelpRequestDetail | undefined> {
@@ -330,21 +308,13 @@ export class HelpRequestApi {
 
   answerTeacherRequest(requestId: string, text: string, question?: string): Observable<HelpRequestDetail> {
     return this.http
-      .post<HelpRequestDetailDto>(
-        `/api/teachers/requests/${requestId}/messages`,
-        { text, question },
-        { withCredentials: true },
-      )
+      .post<HelpRequestDetailDto>(`/api/teachers/requests/${requestId}/messages`, { text, question }, { withCredentials: true })
       .pipe(map((dto) => mapDetail(dto)));
   }
 
   changeTeacherStatus(requestId: string, action: TeacherStatusAction): Observable<HelpRequestDetail> {
     return this.http
-      .patch<HelpRequestDetailDto>(
-        `/api/teachers/requests/${requestId}/status`,
-        { action: STATUS_ACTION_MAP[action] },
-        { withCredentials: true },
-      )
+      .patch<HelpRequestDetailDto>(`/api/teachers/requests/${requestId}/status`, { action: STATUS_ACTION_MAP[action] }, { withCredentials: true })
       .pipe(map((dto) => mapDetail(dto)));
   }
 }

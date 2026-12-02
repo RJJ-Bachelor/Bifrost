@@ -1,19 +1,11 @@
+// written primarily by AI
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, of, throwError } from 'rxjs';
-import {
-  HelpRequestApi,
-  type HelpRequest,
-  type HelpRequestDetail,
-  type HelpRequestMessage,
-  type StudentQueue,
-} from '../../../help-request';
+import { HelpRequestApi, type HelpRequest, type HelpRequestDetail, type HelpRequestMessage, type StudentQueue } from '../../../help-request';
 import { SessionApi } from '../../../session';
 import { RealtimeHub } from '../../../../core/realtime/services/realtime-hub';
-import {
-  NotificationEventType,
-  type NotificationMessage,
-} from '../../../../core/realtime/notification.model';
+import { NotificationEventType, type NotificationMessage } from '../../../../core/realtime/notification.model';
 import { fakeResource } from '../../../../../test-utils/fake-resource';
 import { makeNotification } from '../../../../../test-utils/notification';
 import { Queue } from './queue';
@@ -137,9 +129,7 @@ function setup(options: SetupOptions = {}): SetupResult {
   };
 
   const sessionApi = {
-    getStudentSession: vi.fn(() =>
-      fakeResource({ id: 'session-1', title: 'SWBAD', currentGeneration: 1, lastClearedAtUtc: null }),
-    ),
+    getStudentSession: vi.fn(() => fakeResource({ id: 'session-1', title: 'SWBAD', currentGeneration: 1, lastClearedAtUtc: null })),
   };
 
   const router = { navigate: vi.fn() };
@@ -273,21 +263,20 @@ describe('Queue', () => {
       expect(access.viewState()).toBe('in-queue');
     });
 
-    it.each([
-      NotificationEventType.SessionChanged,
-      NotificationEventType.HelpRequestStarted,
-      NotificationEventType.FaqAnswered,
-    ])('reloads queue and requests on %s', (eventType) => {
-      const { subject, reloadQueue, reloadRequests } = setup({
-        queue: makeQueue({ ownRequestId: 'request-1' }),
-        requests: [makeRequest()],
-      });
+    it.each([NotificationEventType.SessionChanged, NotificationEventType.HelpRequestStarted, NotificationEventType.FaqAnswered])(
+      'reloads queue and requests on %s',
+      (eventType) => {
+        const { subject, reloadQueue, reloadRequests } = setup({
+          queue: makeQueue({ ownRequestId: 'request-1' }),
+          requests: [makeRequest()],
+        });
 
-      subject.next(makeNotification({ eventType }));
+        subject.next(makeNotification({ eventType }));
 
-      expect(reloadQueue).toHaveBeenCalled();
-      expect(reloadRequests).toHaveBeenCalled();
-    });
+        expect(reloadQueue).toHaveBeenCalled();
+        expect(reloadRequests).toHaveBeenCalled();
+      },
+    );
 
     it('ignores events from other sessions', () => {
       const { subject, reloadQueue, reloadRequests } = setup({

@@ -1,3 +1,4 @@
+/* written primarily by AI */
 .settings-sections {
   display: flex;
   flex-direction: column;
@@ -79,7 +80,8 @@
   line-height: 1.4;
   color: var(--color-grey-800);
 
-  p, ol {
+  p,
+  ol {
     margin: 0;
   }
 
@@ -117,7 +119,9 @@
   text-align: left;
   font-family: inherit;
   cursor: pointer;
-  transition: border-color 0.15s ease, background-color 0.15s ease;
+  transition:
+    border-color 0.15s ease,
+    background-color 0.15s ease;
 
   &:hover {
     border-color: var(--color-primary);

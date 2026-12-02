@@ -17,29 +17,22 @@ export class AuthStore {
 
   async loadIdentity(role: UserRole): Promise<void> {
     try {
-      const identity =
-        role === 'teacher'
-          ? await firstValueFrom(this.api.fetchTeacherIdentity())
-          : await firstValueFrom(this.api.fetchStudentIdentity());
+      const identity = role === 'teacher' ? await firstValueFrom(this.api.fetchTeacherIdentity()) : await firstValueFrom(this.api.fetchStudentIdentity());
       this._user.set(identity);
     } catch {
       this._user.set(null);
     }
   }
 
-  login(returnUrl: string = '/'): void {
+  login(returnUrl = '/'): void {
     const absoluteUrl = window.location.origin + returnUrl;
-    window.location.assign(
-      `${environment.authBaseUrl}/account/login?returnUrl=${encodeURIComponent(absoluteUrl)}`
-    );
+    window.location.assign(`${environment.authBaseUrl}/account/login?returnUrl=${encodeURIComponent(absoluteUrl)}`);
   }
 
-  logout(returnPath: string = '/'): void {
+  logout(returnPath = '/'): void {
     this._user.set(null);
     const returnUrl = window.location.origin + returnPath;
-    window.location.assign(
-      `${environment.authBaseUrl}/account/logout?returnUrl=${encodeURIComponent(returnUrl)}`
-    );
+    window.location.assign(`${environment.authBaseUrl}/account/logout?returnUrl=${encodeURIComponent(returnUrl)}`);
   }
 
   private resolveRole(identity: Identity | null): UserRole | null {
