@@ -1,3 +1,4 @@
+// written primarily by AI
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { of, throwError } from 'rxjs';
 import { SessionApi } from '../../../../../session';

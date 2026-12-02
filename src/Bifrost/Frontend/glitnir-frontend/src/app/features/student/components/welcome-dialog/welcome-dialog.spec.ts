@@ -1,3 +1,4 @@
+// written primarily by AI
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { WelcomeDialog } from './welcome-dialog';
 

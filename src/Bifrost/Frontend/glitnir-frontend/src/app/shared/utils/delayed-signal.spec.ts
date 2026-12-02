@@ -1,3 +1,4 @@
+// written primarily by AI
 import { Component, signal } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { delayedSignal } from './delayed-signal';

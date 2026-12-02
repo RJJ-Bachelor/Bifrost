@@ -1,3 +1,4 @@
+// written primarily by AI
 import { TestBed } from '@angular/core/testing';
 import { AuthorRole, HelpRequestMessage } from '../../help-request.model';
 import { Chat } from './chat';

@@ -1,3 +1,4 @@
+// written primarily by AI
 import { TestBed } from '@angular/core/testing';
 import { HubConnection, HubConnectionState } from '@microsoft/signalr';
 import { NotificationEventType, type NotificationMessage } from '../notification.model';
