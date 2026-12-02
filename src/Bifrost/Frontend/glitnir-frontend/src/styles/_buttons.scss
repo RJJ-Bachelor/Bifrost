@@ -9,13 +9,19 @@
   font-family: inherit;
   cursor: pointer;
   border: none;
-  transition: opacity 0.15s ease, background-color 0.2s ease, color 0.2s ease;
+  transition:
+    opacity 0.15s ease,
+    background-color 0.2s ease,
+    color 0.2s ease;
 
   &:disabled {
     opacity: 0.5;
     cursor: not-allowed;
     /* Delay visual dimming by 200 ms to avoid flicker on fast requests (Nielsen, 1993). */
-    transition: opacity 0.15s ease 0.2s, background-color 0.2s ease, color 0.2s ease;
+    transition:
+      opacity 0.15s ease 0.2s,
+      background-color 0.2s ease,
+      color 0.2s ease;
   }
 }
 

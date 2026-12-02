@@ -27,8 +27,7 @@ export class SessionSettingsDialog {
   // linkedSignal: reset rename model to session title on open, preserve user input while open.
   protected readonly renameModel = linkedSignal<boolean, string>({
     source: () => this.open(),
-    computation: (isOpen) =>
-      isOpen ? (untracked(() => this.session()?.title) ?? '') : '',
+    computation: (isOpen) => (isOpen ? (untracked(() => this.session()?.title) ?? '') : ''),
   });
 
   protected readonly renaming = signal(false);

@@ -43,49 +43,39 @@ export class Dashboard {
   private faqResizeObserver: ResizeObserver | null = null;
 
   constructor() {
-    this.realtime.notifications$
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((notification) => {
-        if (notification.sessionId !== this.id()) return;
+    this.realtime.notifications$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((notification) => {
+      if (notification.sessionId !== this.id()) return;
 
-        if (
-          notification.eventType === 'SessionChanged' ||
-          notification.eventType === 'HelpRequestCreated' ||
-          notification.eventType === 'StudentMessageAdded'
-        ) {
-          this.queue.reload();
+      if (notification.eventType === 'SessionChanged' || notification.eventType === 'HelpRequestCreated' || notification.eventType === 'StudentMessageAdded') {
+        this.queue.reload();
+      }
+
+      if (notification.eventType === 'SessionChanged') {
+        if (notification.change === 'Answered' || notification.change === 'Completed' || notification.change === 'FaqAccepted') {
+          this.statistics.reload();
         }
 
-        if (notification.eventType === 'SessionChanged') {
-          if (
-            notification.change === 'Answered' ||
-            notification.change === 'Completed' ||
-            notification.change === 'FaqAccepted'
-          ) {
-            this.statistics.reload();
-          }
-
-          if (notification.change === 'FaqAnswered') {
-            this.faqs.reload();
-          }
-
-          if (notification.change === 'Cleared') {
-            this.session.reload();
-            this.faqs.reload();
-            this.statistics.reload();
-          }
-
-          if (notification.change === 'Archived') {
-            this.session.reload();
-            this.faqs.reload();
-            this.statistics.reload();
-          }
-        }
-
-        if (notification.eventType === 'FaqCreated') {
+        if (notification.change === 'FaqAnswered') {
           this.faqs.reload();
         }
-      });
+
+        if (notification.change === 'Cleared') {
+          this.session.reload();
+          this.faqs.reload();
+          this.statistics.reload();
+        }
+
+        if (notification.change === 'Archived') {
+          this.session.reload();
+          this.faqs.reload();
+          this.statistics.reload();
+        }
+      }
+
+      if (notification.eventType === 'FaqCreated') {
+        this.faqs.reload();
+      }
+    });
 
     // AI-generated: re-runs recomputeFaqFit whenever FAQ data, window size, or queue-tile height changes.
     afterRenderEffect(() => {

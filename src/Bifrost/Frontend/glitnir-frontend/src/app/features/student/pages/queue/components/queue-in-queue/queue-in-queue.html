@@ -2,7 +2,8 @@
   @if (awaitingFaq()) {
     <div class="queue-faq-notice">
       <p class="queue-faq-notice__text">
-        Andre spørger også om dette. <br> Der bliver skrevet et generelt svar.
+        Andre spørger også om dette. <br />
+        Der bliver skrevet et generelt svar.
       </p>
     </div>
   } @else {
@@ -30,8 +31,6 @@
       <span class="queue-ref-label">Kø-nummer:</span>
       <span class="badge">{{ displayNumber() }}</span>
     </div>
-    <button type="button" class="btn btn--danger queue-cancel-btn" (click)="cancelled.emit()">
-      Forlad køen
-    </button>
+    <button type="button" class="btn btn--danger queue-cancel-btn" (click)="cancelled.emit()">Forlad køen</button>
   </div>
 </div>

@@ -2,9 +2,7 @@
   <span topbar-center class="topbar-pill">
     <span class="topbar-pill__text">{{ title() }}</span>
   </span>
-  <button topbar-right class="topbar-btn" (click)="back()">
-    Tilbage
-  </button>
+  <button topbar-right class="topbar-btn" (click)="back()">Tilbage</button>
 </bifrost-topbar>
 
 <div class="page-container">
@@ -26,21 +24,14 @@
         @if (questionRows().length === 0) {
           <p class="state-message">Du stillede ingen spørgsmål i denne generation.</p>
         } @else {
-          <bifrost-question-list
-            [items]="questionRows()"
-            (questionSelected)="openConversation($event)"
-          />
+          <bifrost-question-list [items]="questionRows()" (questionSelected)="openConversation($event)" />
         }
       </bifrost-card>
     }
   }
 </div>
 
-<bifrost-dialog
-  [open]="selectedConversation() !== null"
-  [title]="selectedConversation()?.displayNumber ?? 'Samtale'"
-  (closed)="closeConversation()"
->
+<bifrost-dialog [open]="selectedConversation() !== null" [title]="selectedConversation()?.displayNumber ?? 'Samtale'" (closed)="closeConversation()">
   @if (selectedConversation(); as conversation) {
     <bifrost-chat
       [messages]="toMessages(conversation)"

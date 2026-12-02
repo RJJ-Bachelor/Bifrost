@@ -1,8 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
-import {
-  HttpTestingController,
-  provideHttpClientTesting,
-} from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
@@ -27,7 +24,10 @@ describe('FaqApi', () => {
   describe('getSessionFaq', () => {
     it('fetches FAQ for the session', async () => {
       const resource = TestBed.runInInjectionContext(() =>
-        service.getSessionFaq(() => 'session-1', () => 1),
+        service.getSessionFaq(
+          () => 'session-1',
+          () => 1,
+        ),
       );
       TestBed.tick();
 
@@ -55,28 +55,25 @@ describe('FaqApi', () => {
 
     it('maps null answer to empty string', async () => {
       const resource = TestBed.runInInjectionContext(() =>
-        service.getSessionFaq(() => 'session-1', () => 1),
+        service.getSessionFaq(
+          () => 'session-1',
+          () => 1,
+        ),
       );
       TestBed.tick();
 
       const req = http.expectOne('/api/students/sessions/session-1/faqs');
-      req.flush([
-        { id: 'faq-1', question: 'Ubesvaret spørgsmål?', answer: null },
-      ]);
+      req.flush([{ id: 'faq-1', question: 'Ubesvaret spørgsmål?', answer: null }]);
 
       await TestBed.inject(ApplicationRef).whenStable();
 
-      expect(resource.value()).toEqual([
-        { id: 'faq-1', question: 'Ubesvaret spørgsmål?', answer: '' },
-      ]);
+      expect(resource.value()).toEqual([{ id: 'faq-1', question: 'Ubesvaret spørgsmål?', answer: '' }]);
     });
   });
 
   describe('createFaq', () => {
     it('posts the question and answer to the teacher endpoint', async () => {
-      const promise = firstValueFrom(
-        service.createFaq('session-1', 'Hvad er Docker?', 'Et container-værktøj.'),
-      );
+      const promise = firstValueFrom(service.createFaq('session-1', 'Hvad er Docker?', 'Et container-værktøj.'));
 
       const req = http.expectOne('/api/teachers/sessions/session-1/faqs');
       expect(req.request.method).toBe('POST');
@@ -104,9 +101,7 @@ describe('FaqApi', () => {
     });
 
     it('maps a null answer to an empty string', async () => {
-      const promise = firstValueFrom(
-        service.createFaq('session-1', 'Ubesvaret?', ''),
-      );
+      const promise = firstValueFrom(service.createFaq('session-1', 'Ubesvaret?', ''));
 
       http.expectOne('/api/teachers/sessions/session-1/faqs').flush({
         id: 'faq-2',

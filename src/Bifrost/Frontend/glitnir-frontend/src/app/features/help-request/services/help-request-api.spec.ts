@@ -1,8 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
-import {
-  HttpTestingController,
-  provideHttpClientTesting,
-} from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
@@ -123,14 +120,10 @@ describe('HelpRequestApi', () => {
       ['CompletedByPhysical', 'completedByPhysical'],
       ['Cancelled', 'cancelled'],
     ])('maps backend status %s to %s', async (rawStatus, expected) => {
-      const resource = TestBed.runInInjectionContext(() =>
-        service.getStudentRequests(() => 'session-1'),
-      );
+      const resource = TestBed.runInInjectionContext(() => service.getStudentRequests(() => 'session-1'));
       TestBed.tick();
 
-      http
-        .expectOne('/api/students/requests?sessionId=session-1')
-        .flush([rawRequest({ status: rawStatus })]);
+      http.expectOne('/api/students/requests?sessionId=session-1').flush([rawRequest({ status: rawStatus })]);
 
       await TestBed.inject(ApplicationRef).whenStable();
 
@@ -138,9 +131,7 @@ describe('HelpRequestApi', () => {
     });
 
     it('maps queuedAt and assignedTeacherName', async () => {
-      const resource = TestBed.runInInjectionContext(() =>
-        service.getStudentRequests(() => 'session-1'),
-      );
+      const resource = TestBed.runInInjectionContext(() => service.getStudentRequests(() => 'session-1'));
       TestBed.tick();
 
       http.expectOne('/api/students/requests?sessionId=session-1').flush([
@@ -158,14 +149,10 @@ describe('HelpRequestApi', () => {
 
     it('falls back to pending for unknown statuses', async () => {
       const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
-      const resource = TestBed.runInInjectionContext(() =>
-        service.getStudentRequests(() => 'session-1'),
-      );
+      const resource = TestBed.runInInjectionContext(() => service.getStudentRequests(() => 'session-1'));
       TestBed.tick();
 
-      http
-        .expectOne('/api/students/requests?sessionId=session-1')
-        .flush([rawRequest({ status: 'SomethingNew' })]);
+      http.expectOne('/api/students/requests?sessionId=session-1').flush([rawRequest({ status: 'SomethingNew' })]);
 
       await TestBed.inject(ApplicationRef).whenStable();
 
@@ -177,9 +164,7 @@ describe('HelpRequestApi', () => {
 
   describe('getStudentRequest', () => {
     it('fetches the detail and maps messages', async () => {
-      const resource = TestBed.runInInjectionContext(() =>
-        service.getStudentRequest(() => 'request-1'),
-      );
+      const resource = TestBed.runInInjectionContext(() => service.getStudentRequest(() => 'request-1'));
       TestBed.tick();
 
       http.expectOne('/api/students/requests/request-1').flush(rawDetail());
@@ -204,9 +189,7 @@ describe('HelpRequestApi', () => {
 
   describe('getStudentQueue', () => {
     it('fetches the queue for the session', async () => {
-      const resource = TestBed.runInInjectionContext(() =>
-        service.getStudentQueue(() => 'session-1'),
-      );
+      const resource = TestBed.runInInjectionContext(() => service.getStudentQueue(() => 'session-1'));
       TestBed.tick();
 
       const req = http.expectOne('/api/students/sessions/session-1/queue');
@@ -222,9 +205,7 @@ describe('HelpRequestApi', () => {
 
   describe('getTeacherQueue', () => {
     it('maps the queue payload to the current model', async () => {
-      const resource = TestBed.runInInjectionContext(() =>
-        service.getTeacherQueue(() => 'session-1'),
-      );
+      const resource = TestBed.runInInjectionContext(() => service.getTeacherQueue(() => 'session-1'));
       TestBed.tick();
 
       http.expectOne('/api/teachers/sessions/session-1/queue').flush({
@@ -233,9 +214,7 @@ describe('HelpRequestApi', () => {
         unreservedWaitingCount: 3,
         myReservedRequestId: null,
         estimatedWaitMinutes: 12,
-        requests: [
-          { id: 'request-1', queuedAt: '2026-10-25T10:00:00Z', assignedTeacherId: null },
-        ],
+        requests: [{ id: 'request-1', queuedAt: '2026-10-25T10:00:00Z', assignedTeacherId: null }],
       });
 
       await TestBed.inject(ApplicationRef).whenStable();
@@ -251,9 +230,7 @@ describe('HelpRequestApi', () => {
     });
 
     it('returns null frontQueuedAt and estimatedWaitMinutes when there are no waiting requests', async () => {
-      const resource = TestBed.runInInjectionContext(() =>
-        service.getTeacherQueue(() => 'session-1'),
-      );
+      const resource = TestBed.runInInjectionContext(() => service.getTeacherQueue(() => 'session-1'));
       TestBed.tick();
 
       http.expectOne('/api/teachers/sessions/session-1/queue').flush({
@@ -272,9 +249,7 @@ describe('HelpRequestApi', () => {
     });
 
     it('tolerates a payload without a requests field', async () => {
-      const resource = TestBed.runInInjectionContext(() =>
-        service.getTeacherQueue(() => 'session-1'),
-      );
+      const resource = TestBed.runInInjectionContext(() => service.getTeacherQueue(() => 'session-1'));
       TestBed.tick();
 
       http.expectOne('/api/teachers/sessions/session-1/queue').flush({
@@ -342,9 +317,7 @@ describe('HelpRequestApi', () => {
     it('posts to the take-next endpoint and returns the request id', async () => {
       const promise = firstValueFrom(service.takeNext('session-1'));
 
-      const req = http.expectOne(
-        '/api/teachers/sessions/session-1/queue/take-next',
-      );
+      const req = http.expectOne('/api/teachers/sessions/session-1/queue/take-next');
       expect(req.request.method).toBe('POST');
       expect(req.request.withCredentials).toBe(true);
       req.flush({ id: 'request-1' });
@@ -355,9 +328,7 @@ describe('HelpRequestApi', () => {
     it('returns null when the queue is empty', async () => {
       const promise = firstValueFrom(service.takeNext('session-1'));
 
-      const req = http.expectOne(
-        '/api/teachers/sessions/session-1/queue/take-next',
-      );
+      const req = http.expectOne('/api/teachers/sessions/session-1/queue/take-next');
       req.flush(null, { status: 204, statusText: 'No Content' });
 
       expect(await promise).toBeNull();
@@ -366,9 +337,7 @@ describe('HelpRequestApi', () => {
 
   describe('getTeacherRequest', () => {
     it('fetches the detail and maps messages', async () => {
-      const resource = TestBed.runInInjectionContext(() =>
-        service.getTeacherRequest(() => 'request-1'),
-      );
+      const resource = TestBed.runInInjectionContext(() => service.getTeacherRequest(() => 'request-1'));
       TestBed.tick();
 
       const req = http.expectOne('/api/teachers/requests/request-1');
@@ -393,9 +362,7 @@ describe('HelpRequestApi', () => {
     });
 
     it('derives question from the student message when backend omits message field', async () => {
-      const resource = TestBed.runInInjectionContext(() =>
-        service.getTeacherRequest(() => 'request-1'),
-      );
+      const resource = TestBed.runInInjectionContext(() => service.getTeacherRequest(() => 'request-1'));
       TestBed.tick();
 
       http.expectOne('/api/teachers/requests/request-1').flush(rawDetail());
@@ -408,9 +375,7 @@ describe('HelpRequestApi', () => {
 
   describe('FAQ detail', () => {
     it('derives question from faqQuestion when there is no studentQuestion', async () => {
-      const resource = TestBed.runInInjectionContext(() =>
-        service.getTeacherRequest(() => 'faq-1'),
-      );
+      const resource = TestBed.runInInjectionContext(() => service.getTeacherRequest(() => 'faq-1'));
       TestBed.tick();
 
       const faqDetail = rawDetail({
@@ -439,9 +404,7 @@ describe('HelpRequestApi', () => {
 
   describe('answerTeacherRequest', () => {
     it('posts text and optional question and maps the returned detail', async () => {
-      const promise = firstValueFrom(
-        service.answerTeacherRequest('request-1', 'A shared answer', 'Revised question'),
-      );
+      const promise = firstValueFrom(service.answerTeacherRequest('request-1', 'A shared answer', 'Revised question'));
 
       const req = http.expectOne('/api/teachers/requests/request-1/messages');
       expect(req.request.method).toBe('POST');
@@ -455,9 +418,7 @@ describe('HelpRequestApi', () => {
     });
 
     it('sends question as undefined when not provided', async () => {
-      const promise = firstValueFrom(
-        service.answerTeacherRequest('request-1', 'A private answer'),
-      );
+      const promise = firstValueFrom(service.answerTeacherRequest('request-1', 'A private answer'));
 
       const req = http.expectOne('/api/teachers/requests/request-1/messages');
       expect(req.request.body).toEqual({ text: 'A private answer', question: undefined });

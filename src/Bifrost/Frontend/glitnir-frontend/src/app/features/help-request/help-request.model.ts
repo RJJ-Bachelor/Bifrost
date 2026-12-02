@@ -3,14 +3,7 @@ export type HelpType = 'physical' | 'digital';
 export type TeacherStatusAction = 'start' | 'complete' | 'cancel';
 
 export type HelpRequestStatus =
-  | 'pending'
-  | 'active'
-  | 'awaitingConfirmation'
-  | 'awaitingFaq'
-  | 'completedByFaq'
-  | 'completedByDigital'
-  | 'completedByPhysical'
-  | 'cancelled';
+  'pending' | 'active' | 'awaitingConfirmation' | 'awaitingFaq' | 'completedByFaq' | 'completedByDigital' | 'completedByPhysical' | 'cancelled';
 
 export interface CreateHelpRequestInput {
   message: string;
@@ -31,12 +24,7 @@ export interface HelpRequest {
 
 export type AuthorRole = 'student' | 'teacher' | 'system';
 
-export type HelpRequestMessageType =
-  | 'studentQuestion'
-  | 'followUpQuestion'
-  | 'faqQuestion'
-  | 'faqAnswer'
-  | 'teacherAnswer';
+export type HelpRequestMessageType = 'studentQuestion' | 'followUpQuestion' | 'faqQuestion' | 'faqAnswer' | 'teacherAnswer';
 
 export interface HelpRequestMessage {
   id: string;

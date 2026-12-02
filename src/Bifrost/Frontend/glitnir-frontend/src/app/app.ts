@@ -1,8 +1,8 @@
-import {Component, computed, effect, inject} from '@angular/core';
-import {RouterOutlet} from '@angular/router';
-import {AuthStore} from './core/auth/services/auth-store';
-import {NotificationAlertDialog} from './core/realtime/components/notification-alert-dialog/notification-alert-dialog';
-import {RealtimeHub} from './core/realtime/services/realtime-hub';
+import { Component, computed, effect, inject } from '@angular/core';
+import { RouterOutlet } from '@angular/router';
+import { AuthStore } from './core/auth/services/auth-store';
+import { NotificationAlertDialog } from './core/realtime/components/notification-alert-dialog/notification-alert-dialog';
+import { RealtimeHub } from './core/realtime/services/realtime-hub';
 
 @Component({
   selector: 'bifrost-root',
@@ -19,9 +19,7 @@ export class App {
 
   // Derived so the effect only re-runs when the userId actually changes,
   // not every time loadIdentity() replaces the user object reference.
-  private readonly userId = computed(
-    () => this.authStore.user()?.userId ?? null,
-  );
+  private readonly userId = computed(() => this.authStore.user()?.userId ?? null);
 
   constructor() {
     effect(() => {

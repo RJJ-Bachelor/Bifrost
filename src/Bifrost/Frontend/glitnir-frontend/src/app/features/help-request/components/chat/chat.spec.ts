@@ -27,11 +27,13 @@ function makeMessage(overrides: Partial<HelpRequestMessage> = {}): HelpRequestMe
   };
 }
 
-function setup(inputs: {
-  messages?: HelpRequestMessage[];
-  viewerRole?: AuthorRole;
-  sending?: boolean;
-} = {}): SetupResult {
+function setup(
+  inputs: {
+    messages?: HelpRequestMessage[];
+    viewerRole?: AuthorRole;
+    sending?: boolean;
+  } = {},
+): SetupResult {
   TestBed.configureTestingModule({});
 
   const fixture = TestBed.createComponent(Chat);
@@ -68,11 +70,7 @@ describe('Chat', () => {
 
     it('sorts messages by sequence number ascending', () => {
       const { component } = setup({
-        messages: [
-          makeMessage({ id: 'm3', sequenceNumber: 3 }),
-          makeMessage({ id: 'm1', sequenceNumber: 1 }),
-          makeMessage({ id: 'm2', sequenceNumber: 2 }),
-        ],
+        messages: [makeMessage({ id: 'm3', sequenceNumber: 3 }), makeMessage({ id: 'm1', sequenceNumber: 1 }), makeMessage({ id: 'm2', sequenceNumber: 2 })],
       });
 
       expect(component.visibleMessages().map((m) => m.id)).toEqual(['m1', 'm2', 'm3']);

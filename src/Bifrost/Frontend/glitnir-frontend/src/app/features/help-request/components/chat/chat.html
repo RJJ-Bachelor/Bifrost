@@ -33,21 +33,11 @@
   }
 
   <div class="form-actions">
-    <button
-      type="button"
-      class="btn btn--secondary"
-      [disabled]="closeDisabled()"
-      (click)="close()"
-    >
+    <button type="button" class="btn btn--secondary" [disabled]="closeDisabled()" (click)="close()">
       {{ closeLabel() }}
     </button>
     @if (canSend()) {
-      <button
-        type="button"
-        class="btn btn--primary"
-        [disabled]="sending() || draft().trim().length === 0"
-        (click)="submitDraft()"
-      >
+      <button type="button" class="btn btn--primary" [disabled]="sending() || draft().trim().length === 0" (click)="submitDraft()">
         {{ sendLabel() }}
       </button>
     }

@@ -120,11 +120,7 @@ describe('FaqFormDialog', () => {
 
       component.submit(new Event('submit'));
 
-      expect(faqApiMock.createFaq).toHaveBeenCalledWith(
-        'session-1',
-        'New Q',
-        'New A',
-      );
+      expect(faqApiMock.createFaq).toHaveBeenCalledWith('session-1', 'New Q', 'New A');
       expect(savedSpy).toHaveBeenCalledWith({
         question: 'New Q',
         answer: 'New A',

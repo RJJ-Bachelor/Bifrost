@@ -5,12 +5,7 @@ import { Topbar } from '../../../../core/layout/topbar/topbar';
 import { Card } from '../../../../shared/components/card/card';
 import { Dialog } from '../../../../shared/components/dialog/dialog';
 import { StatusDialog } from '../../../../shared/components/status-dialog/status-dialog';
-import {
-  SessionApi,
-  SessionJoinForm,
-  SessionList,
-  type SessionListItem,
-} from '../../../session';
+import { SessionApi, SessionJoinForm, SessionList, type SessionListItem } from '../../../session';
 import { SettingsDialog } from '../../../settings';
 import { WelcomeDialog } from '../../components/welcome-dialog/welcome-dialog';
 
@@ -33,9 +28,7 @@ export class StudentSessions {
   protected readonly submitting = signal(false);
   protected readonly joinError = signal<string | null>(null);
 
-  protected readonly isEmpty = computed(
-    () => this.sessions.value().length === 0,
-  );
+  protected readonly isEmpty = computed(() => this.sessions.value().length === 0);
 
   protected openDialog(): void {
     this.userOpenedJoin.set(true);

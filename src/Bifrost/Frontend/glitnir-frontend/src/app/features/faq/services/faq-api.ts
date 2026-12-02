@@ -24,10 +24,7 @@ interface CreateFaqDto {
 export class FaqApi {
   private readonly http = inject(HttpClient);
 
-  getSessionFaq(
-    sessionId: () => string,
-    generation: () => number,
-  ): HttpResourceRef<FaqItem[]> {
+  getSessionFaq(sessionId: () => string, generation: () => number): HttpResourceRef<FaqItem[]> {
     return httpResource<FaqItem[]>(
       () => {
         // The FAQ endpoint is per-session, not per-generation. Reading the
@@ -74,18 +71,12 @@ export class FaqApi {
   }
 
   createFaq(sessionId: string, question: string, answer: string): Observable<FaqItem> {
-    return this.http
-      .post<CreateFaqDto>(
-        `/api/teachers/sessions/${sessionId}/faqs`,
-        { question, answer },
-        { withCredentials: true },
-      )
-      .pipe(
-        map((dto) => ({
-          id: dto.id,
-          question: dto.question,
-          answer: dto.answer ?? '',
-        })),
-      );
+    return this.http.post<CreateFaqDto>(`/api/teachers/sessions/${sessionId}/faqs`, { question, answer }, { withCredentials: true }).pipe(
+      map((dto) => ({
+        id: dto.id,
+        question: dto.question,
+        answer: dto.answer ?? '',
+      })),
+    );
   }
 }

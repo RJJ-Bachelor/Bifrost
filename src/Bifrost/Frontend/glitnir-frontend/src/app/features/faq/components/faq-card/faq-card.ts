@@ -1,12 +1,4 @@
-import {
-  Component,
-  ElementRef,
-  input,
-  linkedSignal,
-  output,
-  signal,
-  viewChild,
-} from '@angular/core';
+import { Component, ElementRef, input, linkedSignal, output, signal, viewChild } from '@angular/core';
 import { delayedSignal } from '../../../../shared/utils/delayed-signal';
 
 export interface FaqAnswerSubmission {

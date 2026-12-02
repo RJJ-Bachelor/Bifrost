@@ -1,8 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
-import {
-  HttpTestingController,
-  provideHttpClientTesting,
-} from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { ArchiveApi } from './archive-api';
@@ -45,9 +42,7 @@ describe('ArchiveApi', () => {
       );
       TestBed.tick();
 
-      http
-        .expectOne('/api/teachers/sessions/session-1/archives/archive-1')
-        .flush(emptyDetail);
+      http.expectOne('/api/teachers/sessions/session-1/archives/archive-1').flush(emptyDetail);
 
       await TestBed.inject(ApplicationRef).whenStable();
     });
@@ -62,9 +57,7 @@ describe('ArchiveApi', () => {
       );
       TestBed.tick();
 
-      http
-        .expectOne('/api/students/sessions/session-1/archives/archive-1')
-        .flush(emptyDetail);
+      http.expectOne('/api/students/sessions/session-1/archives/archive-1').flush(emptyDetail);
 
       await TestBed.inject(ApplicationRef).whenStable();
     });

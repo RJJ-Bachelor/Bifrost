@@ -8,13 +8,7 @@ import { Card } from '../../../../shared/components/card/card';
 import { StatTile } from '../../../../shared/components/stat-tile/stat-tile';
 import { StatusDialog } from '../../../../shared/components/status-dialog/status-dialog';
 import { delayedSignal } from '../../../../shared/utils/delayed-signal';
-import {
-  FaqApi,
-  FaqArchiveList,
-  FaqFormDialog,
-  FaqList,
-  type FaqDialogState,
-} from '../../../faq';
+import { FaqApi, FaqArchiveList, FaqFormDialog, FaqList, type FaqDialogState } from '../../../faq';
 import { HelpRequestApi } from '../../../help-request';
 import { SessionApi, type SessionGeneration } from '../../../session';
 import { ArchiveConfirmDialog } from './components/archive-confirm-dialog/archive-confirm-dialog';
@@ -23,7 +17,19 @@ import { SessionResetDialog } from './components/session-reset-dialog/session-re
 import { SessionSettingsDialog } from './components/session-settings-dialog/session-settings-dialog';
 
 @Component({
-  imports: [Topbar, Card, StatTile, FaqList, FaqFormDialog, FaqArchiveList, ArchiveConfirmDialog, SessionSettingsDialog, SessionDeleteDialog, SessionResetDialog, StatusDialog],
+  imports: [
+    Topbar,
+    Card,
+    StatTile,
+    FaqList,
+    FaqFormDialog,
+    FaqArchiveList,
+    ArchiveConfirmDialog,
+    SessionSettingsDialog,
+    SessionDeleteDialog,
+    SessionResetDialog,
+    StatusDialog,
+  ],
   selector: 'bifrost-teacher-session',
   styleUrl: './teacher-session.scss',
   templateUrl: './teacher-session.html',
@@ -88,46 +94,40 @@ export class TeacherSession {
   protected readonly faqStatusMessage = signal('');
 
   constructor() {
-    this.realtime.notifications$
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((notification) => {
-        if (notification.sessionId !== this.id()) return;
+    this.realtime.notifications$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((notification) => {
+      if (notification.sessionId !== this.id()) return;
 
-        if (
-          notification.eventType === 'SessionChanged' ||
-          notification.eventType === 'HelpRequestCreated' ||
-          notification.eventType === 'StudentMessageAdded'
-        ) {
-          this.queue.reload();
+      if (notification.eventType === 'SessionChanged' || notification.eventType === 'HelpRequestCreated' || notification.eventType === 'StudentMessageAdded') {
+        this.queue.reload();
+      }
+
+      if (notification.eventType === 'SessionChanged') {
+        if (notification.change === 'Answered' || notification.change === 'Completed' || notification.change === 'FaqAccepted') {
+          this.statistics.reload();
         }
 
-        if (notification.eventType === 'SessionChanged') {
-          if (notification.change === 'Answered' || notification.change === 'Completed' || notification.change === 'FaqAccepted') {
-            this.statistics.reload();
-          }
-
-          if (notification.change === 'FaqAnswered') {
-            this.faqs.reload();
-          }
-
-          if (notification.change === 'Cleared') {
-            this.session.reload();
-            this.faqs.reload();
-            this.statistics.reload();
-          }
-
-          if (notification.change === 'Archived') {
-            this.session.reload();
-            this.faqs.reload();
-            this.statistics.reload();
-            this.archives.reload();
-          }
-        }
-
-        if (notification.eventType === 'FaqCreated') {
+        if (notification.change === 'FaqAnswered') {
           this.faqs.reload();
         }
-      });
+
+        if (notification.change === 'Cleared') {
+          this.session.reload();
+          this.faqs.reload();
+          this.statistics.reload();
+        }
+
+        if (notification.change === 'Archived') {
+          this.session.reload();
+          this.faqs.reload();
+          this.statistics.reload();
+          this.archives.reload();
+        }
+      }
+
+      if (notification.eventType === 'FaqCreated') {
+        this.faqs.reload();
+      }
+    });
   }
 
   protected switchSession(): void {

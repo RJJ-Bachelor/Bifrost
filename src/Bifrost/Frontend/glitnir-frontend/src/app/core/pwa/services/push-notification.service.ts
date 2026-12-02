@@ -1,12 +1,12 @@
-import {HttpClient} from '@angular/common/http';
-import {DestroyRef, Service, effect, inject, signal} from '@angular/core';
-import {takeUntilDestroyed} from '@angular/core/rxjs-interop';
-import {firstValueFrom} from 'rxjs';
-import {UserRole} from '../../auth/auth.model';
-import {AuthStore} from '../../auth/services/auth-store';
-import {NotificationMessage} from '../../realtime/notification.model';
-import {RealtimeHub} from '../../realtime/services/realtime-hub';
-import {PwaService} from './pwa.service';
+import { HttpClient } from '@angular/common/http';
+import { DestroyRef, Service, effect, inject, signal } from '@angular/core';
+import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
+import { firstValueFrom } from 'rxjs';
+import { UserRole } from '../../auth/auth.model';
+import { AuthStore } from '../../auth/services/auth-store';
+import { NotificationMessage } from '../../realtime/notification.model';
+import { RealtimeHub } from '../../realtime/services/realtime-hub';
+import { PwaService } from './pwa.service';
 
 interface PublicKeyResponse {
   publicKey: string;
@@ -22,9 +22,7 @@ export class PushNotificationService {
 
   readonly isSupported = this.pwa.isSupported && 'PushManager' in window && 'Notification' in window;
 
-  readonly permission = signal<NotificationPermission>(
-    this.isSupported ? Notification.permission : 'default',
-  );
+  readonly permission = signal<NotificationPermission>(this.isSupported ? Notification.permission : 'default');
   readonly isSubscribed = signal(false);
   readonly isLoading = signal(false);
   readonly error = signal<string | null>(null);
@@ -50,11 +48,9 @@ export class PushNotificationService {
       void this.syncExistingSubscription(role, registration);
     });
 
-    this.realtime.notifications$
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((notification) => {
-        void this.showLocalNotification(notification);
-      });
+    this.realtime.notifications$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((notification) => {
+      void this.showLocalNotification(notification);
+    });
   }
 
   async enable(): Promise<boolean> {
@@ -113,7 +109,7 @@ export class PushNotificationService {
         try {
           await firstValueFrom(
             this.http.request('DELETE', `${this.apiUrl(role)}/subscriptions`, {
-              body: {endpoint: subscription.endpoint},
+              body: { endpoint: subscription.endpoint },
               withCredentials: true,
             }),
           );
@@ -150,7 +146,7 @@ export class PushNotificationService {
       await this.sendSubscriptionToBackend(role, subscription);
       this.isSubscribed.set(true);
     } catch {
-
+      // Ignore subscription sync errors
     }
   }
 
@@ -208,10 +204,7 @@ export class PushNotificationService {
     if (!current) return false;
     const currentBytes = new Uint8Array(current);
     const expectedBytes = this.base64ToBytes(publicKey);
-    return (
-      currentBytes.length === expectedBytes.length &&
-      currentBytes.every((byte, index) => byte === expectedBytes[index])
-    );
+    return currentBytes.length === expectedBytes.length && currentBytes.every((byte, index) => byte === expectedBytes[index]);
   }
 
   // helper function to convert base64url to Uint8Array found here https://github.com/web-push-libs/web-push/issues/558

@@ -1,34 +1,18 @@
-<bifrost-dialog
-  [open]="open()"
-  title="Arkiver FAQ og nulstil kø"
-  (closed)="cancel()"
->
+<bifrost-dialog [open]="open()" title="Arkiver FAQ og nulstil kø" (closed)="cancel()">
   <p class="state-message">
-    Dette arkiverer den nuværende FAQ og starter en ny. <br> Køen og FAQ'en nulstilles.
+    Dette arkiverer den nuværende FAQ og starter en ny. <br />
+    Køen og FAQ'en nulstilles.
   </p>
   <label class="archive-form__field">
     <span>Navn på arkiveringen</span>
-    <input
-      type="text"
-      class="input-field"
-      [value]="title()"
-      (input)="updateTitle($event)"
-      placeholder="Fx Lek 8 - SQL vs Mongo"
-    />
+    <input type="text" class="input-field" [value]="title()" (input)="updateTitle($event)" placeholder="Fx Lek 8 - SQL vs Mongo" />
   </label>
   @if (error()) {
     <p class="form-error">{{ error() }}</p>
   }
   <div class="form-actions">
-    <button type="button" class="btn btn--secondary" (click)="cancel()">
-      Annuller
-    </button>
-    <button
-      type="button"
-      class="btn btn--danger"
-      [disabled]="title().trim().length === 0 || archiving()"
-      (click)="confirm()"
-    >
+    <button type="button" class="btn btn--secondary" (click)="cancel()">Annuller</button>
+    <button type="button" class="btn btn--danger" [disabled]="title().trim().length === 0 || archiving()" (click)="confirm()">
       {{ showArchiving() ? 'Arkiverer...' : 'Arkiver' }}
     </button>
   </div>

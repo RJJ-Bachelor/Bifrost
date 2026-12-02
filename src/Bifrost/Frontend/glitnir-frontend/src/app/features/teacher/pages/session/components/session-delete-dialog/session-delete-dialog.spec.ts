@@ -52,9 +52,7 @@ describe('SessionDeleteDialog', () => {
 
     it('resets to null when the dialog is reopened', () => {
       const { fixture, component } = setup(true);
-      sessionApiMock.deleteSession.mockReturnValue(
-        throwError(() => new Error('boom')),
-      );
+      sessionApiMock.deleteSession.mockReturnValue(throwError(() => new Error('boom')));
       component.confirm();
       expect(component.error()).toBe('Kunne ikke slette sessionen. Prøv igen.');
 
@@ -95,9 +93,7 @@ describe('SessionDeleteDialog', () => {
 
     it('sets the error and does not emit deleted when the API fails', () => {
       const { fixture, component } = setup(true);
-      sessionApiMock.deleteSession.mockReturnValue(
-        throwError(() => new Error('boom')),
-      );
+      sessionApiMock.deleteSession.mockReturnValue(throwError(() => new Error('boom')));
 
       const deletedSpy = vi.fn();
       fixture.componentInstance.deleted.subscribe(deletedSpy);

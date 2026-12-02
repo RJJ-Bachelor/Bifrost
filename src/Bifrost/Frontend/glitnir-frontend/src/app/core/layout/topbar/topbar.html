@@ -1,11 +1,6 @@
 <header class="topbar">
   <div class="topbar__left">
-    <a
-      class="topbar__brand"
-      [routerLink]="homeLink()"
-      (mouseenter)="scheduleSwitcherReveal()"
-      (mouseleave)="cancelSwitcherReveal()"
-    >
+    <a class="topbar__brand" [routerLink]="homeLink()" (mouseenter)="scheduleSwitcherReveal()" (mouseleave)="cancelSwitcherReveal()">
       <img class="topbar__logo" src="bifrost-logo.svg" alt="" />
       <span class="topbar__name">Bifrost</span>
     </a>

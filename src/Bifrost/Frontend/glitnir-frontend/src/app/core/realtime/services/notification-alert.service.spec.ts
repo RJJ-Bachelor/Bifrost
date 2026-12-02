@@ -1,11 +1,11 @@
-import {signal} from '@angular/core';
-import {TestBed} from '@angular/core/testing';
-import {Router} from '@angular/router';
-import {Subject} from 'rxjs';
-import {AuthStore} from '../../auth/services/auth-store';
-import {NotificationEventType, type NotificationMessage} from '../notification.model';
-import {NotificationAlertService} from './notification-alert.service';
-import {RealtimeHub} from './realtime-hub';
+import { signal } from '@angular/core';
+import { TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
+import { Subject } from 'rxjs';
+import { AuthStore } from '../../auth/services/auth-store';
+import { NotificationEventType, type NotificationMessage } from '../notification.model';
+import { NotificationAlertService } from './notification-alert.service';
+import { RealtimeHub } from './realtime-hub';
 
 function makeNotification(overrides: Partial<NotificationMessage> = {}): NotificationMessage {
   return {
@@ -40,8 +40,8 @@ describe('NotificationAlertService', () => {
     TestBed.configureTestingModule({
       providers: [
         NotificationAlertService,
-        {provide: RealtimeHub, useValue: {notifications$: notifications$.asObservable()}},
-        {provide: AuthStore, useValue: {role: roleSignal.asReadonly()}},
+        { provide: RealtimeHub, useValue: { notifications$: notifications$.asObservable() } },
+        { provide: AuthStore, useValue: { role: roleSignal.asReadonly() } },
         {
           provide: Router,
           useValue: {
@@ -74,7 +74,7 @@ describe('NotificationAlertService', () => {
   });
 
   it('ignores RealtimeOnly notifications', () => {
-    notifications$.next(makeNotification({deliveryType: 'RealtimeOnly'}));
+    notifications$.next(makeNotification({ deliveryType: 'RealtimeOnly' }));
 
     expect(service.notification()).toBeNull();
   });
@@ -99,7 +99,7 @@ describe('NotificationAlertService', () => {
   });
 
   it('navigates to student queue and clears alert on goToNotification', () => {
-    notifications$.next(makeNotification({sessionId: 'session-1'}));
+    notifications$.next(makeNotification({ sessionId: 'session-1' }));
     service.goToNotification();
 
     expect(navigateByUrlSpy).toHaveBeenCalledWith('/sessions/session-1/queue');

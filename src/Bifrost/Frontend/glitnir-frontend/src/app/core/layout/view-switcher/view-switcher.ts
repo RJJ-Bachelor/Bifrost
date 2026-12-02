@@ -20,15 +20,9 @@ export class ViewSwitcher {
     { initialValue: this.router.url },
   );
 
-  protected readonly onTeacherSide = computed(() =>
-    this.url().startsWith('/teacher'),
-  );
+  protected readonly onTeacherSide = computed(() => this.url().startsWith('/teacher'));
 
-  protected readonly target = computed(() =>
-    this.onTeacherSide() ? '/' : '/teacher',
-  );
+  protected readonly target = computed(() => (this.onTeacherSide() ? '/' : '/teacher'));
 
-  protected readonly label = computed(() =>
-    this.onTeacherSide() ? 'Skift til studerende' : 'Skift til underviser',
-  );
+  protected readonly label = computed(() => (this.onTeacherSide() ? 'Skift til studerende' : 'Skift til underviser'));
 }

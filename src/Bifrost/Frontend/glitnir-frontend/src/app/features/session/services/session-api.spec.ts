@@ -1,8 +1,5 @@
 import { provideHttpClient } from '@angular/common/http';
-import {
-  HttpTestingController,
-  provideHttpClientTesting,
-} from '@angular/common/http/testing';
+import { HttpTestingController, provideHttpClientTesting } from '@angular/common/http/testing';
 import { ApplicationRef } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { firstValueFrom } from 'rxjs';
@@ -145,9 +142,7 @@ describe('SessionApi', () => {
 
   describe('getStudentSession', () => {
     it('fetches the session from the student endpoint', async () => {
-      const resource = TestBed.runInInjectionContext(() =>
-        service.getStudentSession(() => 'session-1'),
-      );
+      const resource = TestBed.runInInjectionContext(() => service.getStudentSession(() => 'session-1'));
       TestBed.tick();
 
       const request = http.expectOne('/api/students/sessions/session-1');
@@ -163,9 +158,7 @@ describe('SessionApi', () => {
 
   describe('getTeacherSession', () => {
     it('fetches the session from the teacher endpoint', async () => {
-      const resource = TestBed.runInInjectionContext(() =>
-        service.getTeacherSession(() => 'session-1'),
-      );
+      const resource = TestBed.runInInjectionContext(() => service.getTeacherSession(() => 'session-1'));
       TestBed.tick();
 
       http.expectOne('/api/teachers/sessions/session-1').flush(teacherSession);
@@ -178,9 +171,7 @@ describe('SessionApi', () => {
 
   describe('getSessionStatus', () => {
     it('fetches the queue status for the session', async () => {
-      const resource = TestBed.runInInjectionContext(() =>
-        service.getSessionStatus(() => 'session-1'),
-      );
+      const resource = TestBed.runInInjectionContext(() => service.getSessionStatus(() => 'session-1'));
       TestBed.tick();
 
       const request = http.expectOne('/api/students/sessions/session-1/queue/status');
@@ -194,14 +185,10 @@ describe('SessionApi', () => {
     });
 
     it('returns the default status when the endpoint returns nulls', async () => {
-      const resource = TestBed.runInInjectionContext(() =>
-        service.getSessionStatus(() => 'session-1'),
-      );
+      const resource = TestBed.runInInjectionContext(() => service.getSessionStatus(() => 'session-1'));
       TestBed.tick();
 
-      http
-        .expectOne('/api/students/sessions/session-1/queue/status')
-        .flush({ waitingCount: 0, estimatedWaitMinutes: null });
+      http.expectOne('/api/students/sessions/session-1/queue/status').flush({ waitingCount: 0, estimatedWaitMinutes: null });
 
       await TestBed.inject(ApplicationRef).whenStable();
 
@@ -211,9 +198,7 @@ describe('SessionApi', () => {
 
   describe('getTeacherStatistics', () => {
     it('fetches the statistics for the session', async () => {
-      const resource = TestBed.runInInjectionContext(() =>
-        service.getTeacherStatistics(() => 'session-1'),
-      );
+      const resource = TestBed.runInInjectionContext(() => service.getTeacherStatistics(() => 'session-1'));
       TestBed.tick();
 
       const request = http.expectOne('/api/teachers/sessions/session-1/statistics');
@@ -239,9 +224,7 @@ describe('SessionApi', () => {
 
   describe('getStudentGenerations', () => {
     it('fetches student archives and keeps the archived title', async () => {
-      const resource = TestBed.runInInjectionContext(() =>
-        service.getStudentGenerations(() => 'session-1'),
-      );
+      const resource = TestBed.runInInjectionContext(() => service.getStudentGenerations(() => 'session-1'));
       TestBed.tick();
 
       http.expectOne('/api/students/sessions/session-1/archives').flush([
@@ -265,9 +248,7 @@ describe('SessionApi', () => {
 
   describe('getTeacherArchives', () => {
     it('fetches archives and keeps the archived title', async () => {
-      const resource = TestBed.runInInjectionContext(() =>
-        service.getTeacherArchives(() => 'session-1'),
-      );
+      const resource = TestBed.runInInjectionContext(() => service.getTeacherArchives(() => 'session-1'));
       TestBed.tick();
 
       http.expectOne('/api/teachers/sessions/session-1/archives').flush([

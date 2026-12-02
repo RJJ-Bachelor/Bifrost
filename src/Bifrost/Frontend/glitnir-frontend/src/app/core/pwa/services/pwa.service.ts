@@ -1,4 +1,4 @@
-import {DestroyRef, inject, Service, signal} from '@angular/core';
+import { DestroyRef, inject, Service, signal } from '@angular/core';
 
 @Service()
 export class PwaService {
@@ -7,19 +7,11 @@ export class PwaService {
   private readonly _registration = signal<ServiceWorkerRegistration | null>(null);
   readonly registration = this._registration.asReadonly();
 
-  readonly isSupported =
-    typeof navigator !== 'undefined' &&
-    'serviceWorker' in navigator &&
-    typeof window !== 'undefined' &&
-    window.isSecureContext;
+  readonly isSupported = typeof navigator !== 'undefined' && 'serviceWorker' in navigator && typeof window !== 'undefined' && window.isSecureContext;
 
-  readonly isIos =
-    typeof navigator !== 'undefined' &&
-    /iPad|iPhone|iPod/.test(navigator.userAgent);
+  readonly isIos = typeof navigator !== 'undefined' && /iPad|iPhone|iPod/.test(navigator.userAgent);
 
-  readonly isPwa =
-    typeof window !== 'undefined' &&
-    window.matchMedia('(display-mode: standalone)').matches;
+  readonly isPwa = typeof window !== 'undefined' && window.matchMedia('(display-mode: standalone)').matches;
 
   constructor() {
     if (!this.isSupported) {

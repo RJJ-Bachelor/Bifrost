@@ -9,9 +9,7 @@
 }
 
 <div class="form-actions">
-  <button class="btn btn--secondary" [disabled]="busy()" (click)="cancelRequested.emit()">
-    Læg tilbage i køen
-  </button>
+  <button class="btn btn--secondary" [disabled]="busy()" (click)="cancelRequested.emit()">Læg tilbage i køen</button>
   <button class="btn btn--primary" [disabled]="busy()" (click)="start.emit()">
     {{ showBusy() ? 'Starter...' : 'Klar til at hjælpe' }}
   </button>

@@ -8,27 +8,10 @@ import { CodeCard } from '../../../../shared/components/code-card/code-card';
 import { Dialog } from '../../../../shared/components/dialog/dialog';
 import { SettingsDialog } from '../../../settings';
 import { StatusDialog } from '../../../../shared/components/status-dialog/status-dialog';
-import {
-  SessionApi,
-  SessionCreateForm,
-  SessionJoinForm,
-  SessionList,
-  type SessionListItem,
-  type TeacherSessionDetail,
-} from '../../../session';
+import { SessionApi, SessionCreateForm, SessionJoinForm, SessionList, type SessionListItem, type TeacherSessionDetail } from '../../../session';
 
 @Component({
-  imports: [
-    Topbar,
-    Card,
-    CodeCard,
-    Dialog,
-    SessionList,
-    SessionJoinForm,
-    SessionCreateForm,
-    SettingsDialog,
-    StatusDialog,
-  ],
+  imports: [Topbar, Card, CodeCard, Dialog, SessionList, SessionJoinForm, SessionCreateForm, SettingsDialog, StatusDialog],
   selector: 'bifrost-teacher-sessions',
   styleUrl: './teacher-sessions.scss',
   templateUrl: './teacher-sessions.html',
@@ -50,13 +33,9 @@ export class TeacherSessions {
   protected readonly createSuccess = signal(false);
   protected readonly createdSession = signal<TeacherSessionDetail | null>(null);
 
-  protected readonly createSuccessMessage = computed(
-    () => `Sessionen "${this.createdSession()?.title ?? ''}" er oprettet.`,
-  );
+  protected readonly createSuccessMessage = computed(() => `Sessionen "${this.createdSession()?.title ?? ''}" er oprettet.`);
 
-  protected readonly isEmpty = computed(
-    () => this.sessions.value().length === 0,
-  );
+  protected readonly isEmpty = computed(() => this.sessions.value().length === 0);
 
   protected openJoinDialog(): void {
     this.joinDialogOpen.set(true);

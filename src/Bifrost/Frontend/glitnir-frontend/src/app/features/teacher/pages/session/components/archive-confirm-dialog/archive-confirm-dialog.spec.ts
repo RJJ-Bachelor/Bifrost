@@ -26,7 +26,10 @@ describe('ArchiveConfirmDialog', () => {
     HTMLDialogElement.prototype.close = vi.fn();
   });
 
-  function setup(open: boolean, generation: number | null = 8): {
+  function setup(
+    open: boolean,
+    generation: number | null = 8,
+  ): {
     fixture: ComponentFixture<ArchiveConfirmDialog>;
     component: ArchiveConfirmDialogInternals;
   } {
@@ -79,9 +82,7 @@ describe('ArchiveConfirmDialog', () => {
 
     it('resets to null when the dialog is reopened', () => {
       const { fixture, component } = setup(true);
-      sessionApiMock.archiveSession.mockReturnValue(
-        throwError(() => new Error('boom')),
-      );
+      sessionApiMock.archiveSession.mockReturnValue(throwError(() => new Error('boom')));
       component.title.set('Lek 8');
       component.confirm();
       expect(component.error()).toBe('Kunne ikke arkivere. Prøv igen.');
@@ -130,11 +131,7 @@ describe('ArchiveConfirmDialog', () => {
 
       component.confirm();
 
-      expect(sessionApiMock.archiveSession).toHaveBeenCalledWith(
-        'session-1',
-        8,
-        'Lek 8',
-      );
+      expect(sessionApiMock.archiveSession).toHaveBeenCalledWith('session-1', 8, 'Lek 8');
       expect(archivedSpy).toHaveBeenCalled();
     });
 
@@ -166,9 +163,7 @@ describe('ArchiveConfirmDialog', () => {
 
     it('sets the error and does not emit archived when the API fails', () => {
       const { fixture, component } = setup(true);
-      sessionApiMock.archiveSession.mockReturnValue(
-        throwError(() => new Error('boom')),
-      );
+      sessionApiMock.archiveSession.mockReturnValue(throwError(() => new Error('boom')));
       component.title.set('Lek 8');
 
       const archivedSpy = vi.fn();

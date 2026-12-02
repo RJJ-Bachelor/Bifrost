@@ -1,11 +1,5 @@
 <bifrost-topbar>
-  <button
-    topbar-right
-    type="button"
-    class="topbar-btn settings-button"
-    aria-label="Indstillinger"
-    (click)="openSettingsDialog()"
-  >
+  <button topbar-right type="button" class="topbar-btn settings-button" aria-label="Indstillinger" (click)="openSettingsDialog()">
     <span class="icon-mask settings-button__icon" aria-hidden="true"></span>
     <span class="settings-button__label">Indstillinger</span>
   </button>
@@ -26,48 +20,22 @@
     } @else {
       @if (isEmpty()) {
         <div class="join-area join-area--centered">
-          <bifrost-session-join-form
-            [error]="joinError()"
-            (joined)="joinSession($event)"
-          />
+          <bifrost-session-join-form [error]="joinError()" (joined)="joinSession($event)" />
         </div>
-        <p class="state-message">
-          Du er endnu ikke tilknyttet nogen sessioner.
-        </p>
+        <p class="state-message">Du er endnu ikke tilknyttet nogen sessioner.</p>
       } @else {
-        <bifrost-session-list
-          [sessions]="sessions.value()"
-          (sessionSelected)="navigateToSession($event)"
-        />
+        <bifrost-session-list [sessions]="sessions.value()" (sessionSelected)="navigateToSession($event)" />
       }
     }
   </bifrost-card>
 </div>
 
-<bifrost-dialog
-  [open]="userOpenedJoin()"
-  title="Tilmeld via kode"
-  (closed)="closeDialog()"
->
-  <bifrost-session-join-form
-    [error]="joinError()"
-    [showCancel]="true"
-    (joined)="joinSession($event)"
-    (cancelled)="closeDialog()"
-  />
+<bifrost-dialog [open]="userOpenedJoin()" title="Tilmeld via kode" (closed)="closeDialog()">
+  <bifrost-session-join-form [error]="joinError()" [showCancel]="true" (joined)="joinSession($event)" (cancelled)="closeDialog()" />
 </bifrost-dialog>
 
-<bifrost-settings-dialog
-  [open]="settingsDialogOpen()"
-  [showTransfer]="true"
-  (transferred)="refreshAfterTransfer()"
-  (closed)="closeSettingsDialog()"
-/>
+<bifrost-settings-dialog [open]="settingsDialogOpen()" [showTransfer]="true" (transferred)="refreshAfterTransfer()" (closed)="closeSettingsDialog()" />
 
 <bifrost-welcome-dialog />
 
-<bifrost-status-dialog
-  [open]="transferSuccess()"
-  message="Dine data er nu overført til denne enhed."
-  (closed)="closeTransferSuccess()"
-/>
+<bifrost-status-dialog [open]="transferSuccess()" message="Dine data er nu overført til denne enhed." (closed)="closeTransferSuccess()" />

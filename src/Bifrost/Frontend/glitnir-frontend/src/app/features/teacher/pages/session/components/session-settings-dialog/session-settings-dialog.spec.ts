@@ -44,9 +44,7 @@ describe('SessionSettingsDialog', () => {
 
   beforeEach(() => {
     sessionApiMock.renameSession.mockReset();
-    sessionApiMock.renameSession.mockImplementation((id, title) =>
-      of(makeSession({ id, title })),
-    );
+    sessionApiMock.renameSession.mockImplementation((id, title) => of(makeSession({ id, title })));
     TestBed.configureTestingModule({
       providers: [{ provide: SessionApi, useValue: sessionApiMock }],
     });

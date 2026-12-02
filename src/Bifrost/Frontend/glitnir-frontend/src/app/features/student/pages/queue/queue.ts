@@ -146,41 +146,29 @@ export class Queue {
       }
     });
 
-    this.realtime.notifications$
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((notification) => {
-        if (notification.sessionId !== this.id()) return;
+    this.realtime.notifications$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((notification) => {
+      if (notification.sessionId !== this.id()) return;
 
-        if (
-          notification.eventType === 'SessionChanged' ||
-          notification.eventType === 'HelpRequestStarted' ||
-          notification.eventType === 'HelpRequestAnswered'
-        ) {
-          const wasOurs =
-            notification.helpRequestId !== null &&
-            this.requests.value().some((request) => request.id === notification.helpRequestId);
+      if (notification.eventType === 'SessionChanged' || notification.eventType === 'HelpRequestStarted' || notification.eventType === 'HelpRequestAnswered') {
+        const wasOurs = notification.helpRequestId !== null && this.requests.value().some((request) => request.id === notification.helpRequestId);
 
-          if (
-            notification.eventType === 'HelpRequestAnswered' &&
-            wasOurs &&
-            notification.helpRequestId !== null
-          ) {
-            this.answeredRequestId.set(notification.helpRequestId);
-          }
-
-          this.queue.reload();
-          this.requests.reload();
+        if (notification.eventType === 'HelpRequestAnswered' && wasOurs && notification.helpRequestId !== null) {
+          this.answeredRequestId.set(notification.helpRequestId);
         }
 
-        if (notification.eventType === 'FaqAnswered') {
-          this.queue.reload();
-          this.requests.reload();
-        }
+        this.queue.reload();
+        this.requests.reload();
+      }
 
-        if (notification.eventType === 'FaqCreated') {
-          this.requests.reload();
-        }
-      });
+      if (notification.eventType === 'FaqAnswered') {
+        this.queue.reload();
+        this.requests.reload();
+      }
+
+      if (notification.eventType === 'FaqCreated') {
+        this.requests.reload();
+      }
+    });
   }
 
   protected backToSession(): void {

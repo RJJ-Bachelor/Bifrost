@@ -6,15 +6,7 @@ import { Topbar } from '../../../../core/layout/topbar/topbar';
 import { Card } from '../../../../shared/components/card/card';
 import { Dialog } from '../../../../shared/components/dialog/dialog';
 import { FaqApi, FaqArchiveList, FaqList } from '../../../faq';
-import {
-  Chat,
-  HelpRequestApi,
-  HelpTypeToggle,
-  MessageForm,
-  QuestionList,
-  type HelpRequest,
-  type HelpType,
-} from '../../../help-request';
+import { Chat, HelpRequestApi, HelpTypeToggle, MessageForm, QuestionList, type HelpRequest, type HelpType } from '../../../help-request';
 import { SessionApi, type SessionGeneration } from '../../../session';
 
 @Component({
@@ -43,13 +35,9 @@ export class StudentSession {
   protected readonly status = this.sessionApi.getSessionStatus(() => this.id());
   protected readonly requests = this.helpRequestApi.getStudentRequests(() => this.id());
   protected readonly generations = this.sessionApi.getStudentGenerations(() => this.id());
-  protected readonly archiveVisibleCount = computed(() =>
-    Math.max(3, this.requests.value().length - 1),
-  );
+  protected readonly archiveVisibleCount = computed(() => Math.max(3, this.requests.value().length - 1));
   protected readonly queue = this.helpRequestApi.getStudentQueue(() => this.id());
-  protected readonly hasOpenRequest = computed(
-    () => this.queue.value().ownRequestId !== null,
-  );
+  protected readonly hasOpenRequest = computed(() => this.queue.value().ownRequestId !== null);
   protected readonly helpType = signal<HelpType>('physical');
   protected readonly submitting = signal(false);
   protected readonly submitError = signal<string | null>(null);
@@ -62,29 +50,27 @@ export class StudentSession {
   protected readonly sendError = signal<string | null>(null);
 
   constructor() {
-    this.realtime.notifications$
-      .pipe(takeUntilDestroyed(this.destroyRef))
-      .subscribe((notification) => {
-        if (notification.sessionId !== this.id()) return;
-        if (notification.eventType !== 'SessionChanged') return;
+    this.realtime.notifications$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((notification) => {
+      if (notification.sessionId !== this.id()) return;
+      if (notification.eventType !== 'SessionChanged') return;
 
-        this.status.reload();
-        this.queue.reload();
-        this.requests.reload();
+      this.status.reload();
+      this.queue.reload();
+      this.requests.reload();
 
-        if (notification.change === 'FaqAnswered') {
-          this.faq.reload();
-        }
+      if (notification.change === 'FaqAnswered') {
+        this.faq.reload();
+      }
 
-        if (notification.change === 'Cleared') {
-          this.session.reload();
-        }
+      if (notification.change === 'Cleared') {
+        this.session.reload();
+      }
 
-        if (notification.change === 'Archived') {
-          this.session.reload();
-          this.generations.reload();
-        }
-      });
+      if (notification.change === 'Archived') {
+        this.session.reload();
+        this.generations.reload();
+      }
+    });
   }
 
   protected switchSession(): void {
@@ -142,17 +128,15 @@ export class StudentSession {
     this.submitting.set(true);
     this.submitError.set(null);
 
-    this.helpRequestApi
-      .createHelpRequest(this.id(), { message, helpType: this.helpType() })
-      .subscribe({
-        next: () => {
-          this.submitting.set(false);
-          this.router.navigate(['queue'], { relativeTo: this.route });
-        },
-        error: () => {
-          this.submitting.set(false);
-          this.submitError.set('Kunne ikke sende spørgsmålet. Prøv igen.');
-        },
-      });
+    this.helpRequestApi.createHelpRequest(this.id(), { message, helpType: this.helpType() }).subscribe({
+      next: () => {
+        this.submitting.set(false);
+        this.router.navigate(['queue'], { relativeTo: this.route });
+      },
+      error: () => {
+        this.submitting.set(false);
+        this.submitError.set('Kunne ikke sende spørgsmålet. Prøv igen.');
+      },
+    });
   }
 }

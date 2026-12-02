@@ -1,8 +1,4 @@
-<bifrost-dialog
-  [open]="open()"
-  title="Sessionindstillinger"
-  (closed)="close()"
->
+<bifrost-dialog [open]="open()" title="Sessionindstillinger" (closed)="close()">
   <div class="settings-codes">
     <bifrost-code-card label="Studerende-kode" [code]="studentCode()" />
     <bifrost-code-card label="Underviser-kode" [code]="teacherCode()" />
@@ -11,17 +7,8 @@
   <form class="settings-section" (submit)="submitRename($event)">
     <span class="settings-section__label">Omdøb session</span>
     <div class="settings-rename-row">
-      <input
-        type="text"
-        class="input-field settings-rename-input"
-        [value]="renameModel()"
-        (input)="updateRenameTitle($event)"
-      />
-      <button
-        type="submit"
-        class="btn btn--primary"
-        [disabled]="renameModel().trim().length === 0 || renaming()"
-      >
+      <input type="text" class="input-field settings-rename-input" [value]="renameModel()" (input)="updateRenameTitle($event)" />
+      <button type="submit" class="btn btn--primary" [disabled]="renameModel().trim().length === 0 || renaming()">
         {{ showRenaming() ? 'Gemmer...' : 'Gem' }}
       </button>
     </div>
@@ -32,12 +19,8 @@
 
   <div class="settings-section settings-section--divider">
     <div class="settings-actions">
-      <button type="button" class="btn btn--outline-danger" (click)="requestReset()">
-        Ryd sessionsdata
-      </button>
-      <button type="button" class="btn btn--danger" (click)="requestDelete()">
-        Slet session
-      </button>
+      <button type="button" class="btn btn--outline-danger" (click)="requestReset()">Ryd sessionsdata</button>
+      <button type="button" class="btn btn--danger" (click)="requestDelete()">Slet session</button>
     </div>
   </div>
 </bifrost-dialog>

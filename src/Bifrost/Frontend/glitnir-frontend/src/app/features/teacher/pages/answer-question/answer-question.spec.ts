@@ -1,30 +1,15 @@
 import { TestBed } from '@angular/core/testing';
 import { ActivatedRoute, Router } from '@angular/router';
 import { of, Subject, throwError } from 'rxjs';
-import {
-  HelpRequestApi,
-  type HelpRequestDetail,
-  type HelpRequestStatus,
-} from '../../../help-request';
+import { HelpRequestApi, type HelpRequestDetail, type HelpRequestStatus } from '../../../help-request';
 import type { FaqAnswerSubmission } from '../../../faq';
-import {
-  NotificationEventType,
-  type NotificationMessage,
-} from '../../../../core/realtime/notification.model';
+import { NotificationEventType, type NotificationMessage } from '../../../../core/realtime/notification.model';
 import { RealtimeHub } from '../../../../core/realtime/services/realtime-hub';
 import { SessionApi } from '../../../session';
 import { fakeResource } from '../../../../../test-utils/fake-resource';
 import { AnswerQuestion } from './answer-question';
 
-type AnswerViewState =
-  | 'loading'
-  | 'digital-chat'
-  | 'faq-answer'
-  | 'physical-prepare'
-  | 'physical-active'
-  | 'cancelled'
-  | 'closed'
-  | 'unsupported';
+type AnswerViewState = 'loading' | 'digital-chat' | 'faq-answer' | 'physical-prepare' | 'physical-active' | 'cancelled' | 'closed' | 'unsupported';
 
 interface ComponentAccess {
   viewState: () => AnswerViewState;
@@ -83,12 +68,8 @@ function setup(detail: HelpRequestDetail | undefined, options: SetupOptions = {}
   const reload = requestResource.reload as ReturnType<typeof vi.fn>;
   const navigate = vi.fn();
 
-  const answerTeacherRequest = vi.fn(() =>
-    options.answerError ? throwError(() => new Error('boom')) : of(makeDetail()),
-  );
-  const changeTeacherStatus = vi.fn(() =>
-    options.statusError ? throwError(() => new Error('boom')) : of(makeDetail()),
-  );
+  const answerTeacherRequest = vi.fn(() => (options.answerError ? throwError(() => new Error('boom')) : of(makeDetail())));
+  const changeTeacherStatus = vi.fn(() => (options.statusError ? throwError(() => new Error('boom')) : of(makeDetail())));
 
   const helpRequestApi = {
     getTeacherRequest: vi.fn(() => requestResource),
@@ -151,19 +132,15 @@ describe('AnswerQuestion', () => {
       expect(component.viewState()).toBe('cancelled');
     });
 
-    it.each<{ status: HelpRequestStatus }>([
-      { status: 'completedByDigital' },
-      { status: 'completedByPhysical' },
-      { status: 'completedByFaq' },
-    ])('maps $status to closed', ({ status }) => {
-      const { component } = setup(makeDetail({ status }));
-      expect(component.viewState()).toBe('closed');
-    });
+    it.each<{ status: HelpRequestStatus }>([{ status: 'completedByDigital' }, { status: 'completedByPhysical' }, { status: 'completedByFaq' }])(
+      'maps $status to closed',
+      ({ status }) => {
+        const { component } = setup(makeDetail({ status }));
+        expect(component.viewState()).toBe('closed');
+      },
+    );
 
-    it.each<{ status: HelpRequestStatus }>([
-      { status: 'awaitingFaq' },
-      { status: 'awaitingConfirmation' },
-    ])('maps $status to unsupported', ({ status }) => {
+    it.each<{ status: HelpRequestStatus }>([{ status: 'awaitingFaq' }, { status: 'awaitingConfirmation' }])('maps $status to unsupported', ({ status }) => {
       const { component } = setup(makeDetail({ status }));
       expect(component.viewState()).toBe('unsupported');
     });
@@ -184,16 +161,12 @@ describe('AnswerQuestion', () => {
     });
 
     it('prefers faq-answer over digital-chat when the request is a FAQ', () => {
-      const { component } = setup(
-        makeDetail({ isFaq: true, helpType: 'digital', status: 'pending' }),
-      );
+      const { component } = setup(makeDetail({ isFaq: true, helpType: 'digital', status: 'pending' }));
       expect(component.viewState()).toBe('faq-answer');
     });
 
     it('prefers faq-answer over physical-active when the request is a FAQ', () => {
-      const { component } = setup(
-        makeDetail({ isFaq: true, helpType: 'physical', status: 'active' }),
-      );
+      const { component } = setup(makeDetail({ isFaq: true, helpType: 'physical', status: 'active' }));
       expect(component.viewState()).toBe('faq-answer');
     });
 
@@ -225,10 +198,7 @@ describe('AnswerQuestion', () => {
     });
 
     it('shows an error and stays on the page when the API fails', () => {
-      const { component, mocks } = setup(
-        makeDetail({ helpType: 'digital', status: 'active' }),
-        { answerError: true },
-      );
+      const { component, mocks } = setup(makeDetail({ helpType: 'digital', status: 'active' }), { answerError: true });
 
       component.sendAnswer('Here is the answer');
 
@@ -244,11 +214,7 @@ describe('AnswerQuestion', () => {
 
       component.submitFaqAnswer({ text: 'FAQ answer', question: 'Revised question' });
 
-      expect(mocks.answerTeacherRequest).toHaveBeenCalledWith(
-        'request-1',
-        'FAQ answer',
-        'Revised question',
-      );
+      expect(mocks.answerTeacherRequest).toHaveBeenCalledWith('request-1', 'FAQ answer', 'Revised question');
       expect(mocks.navigate).toHaveBeenCalledWith(['/teacher/sessions', 'session-1']);
     });
 
@@ -257,11 +223,7 @@ describe('AnswerQuestion', () => {
 
       component.submitFaqAnswer({ text: 'FAQ answer' });
 
-      expect(mocks.answerTeacherRequest).toHaveBeenCalledWith(
-        'request-1',
-        'FAQ answer',
-        undefined,
-      );
+      expect(mocks.answerTeacherRequest).toHaveBeenCalledWith('request-1', 'FAQ answer', undefined);
     });
   });
 
@@ -288,10 +250,7 @@ describe('AnswerQuestion', () => {
     });
 
     it('shows an error and stays on the page when the API fails', () => {
-      const { component, mocks } = setup(
-        makeDetail({ helpType: 'physical', status: 'active' }),
-        { statusError: true },
-      );
+      const { component, mocks } = setup(makeDetail({ helpType: 'physical', status: 'active' }), { statusError: true });
 
       component.complete();
 
@@ -314,9 +273,7 @@ describe('AnswerQuestion', () => {
   describe('busy guard', () => {
     it('does not run a second action while the first is still in flight', () => {
       const pending = new Subject<HelpRequestDetail>();
-      const { component, mocks } = setup(
-        makeDetail({ helpType: 'digital', status: 'active' }),
-      );
+      const { component, mocks } = setup(makeDetail({ helpType: 'digital', status: 'active' }));
       mocks.answerTeacherRequest.mockReturnValueOnce(pending);
 
       component.sendAnswer('first');
@@ -334,16 +291,13 @@ describe('AnswerQuestion', () => {
   });
 
   describe('realtime updates', () => {
-    it.each(['Cancelled', 'Cleared', 'Archived'])(
-      'reloads the request when SessionChanged (%s) arrives for the active session',
-      (change) => {
-        const { mocks } = setup(makeDetail({ status: 'pending' }));
+    it.each(['Cancelled', 'Cleared', 'Archived'])('reloads the request when SessionChanged (%s) arrives for the active session', (change) => {
+      const { mocks } = setup(makeDetail({ status: 'pending' }));
 
-        mocks.notifications$.next(makeNotification({ change }));
+      mocks.notifications$.next(makeNotification({ change }));
 
-        expect(mocks.reload).toHaveBeenCalledTimes(1);
-      },
-    );
+      expect(mocks.reload).toHaveBeenCalledTimes(1);
+    });
 
     it('ignores SessionChanged events for other sessions or unrelated changes', () => {
       const { mocks } = setup(makeDetail({ status: 'pending' }));

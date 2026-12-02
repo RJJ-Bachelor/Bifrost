@@ -11,11 +11,7 @@
         (blur)="saveQuestion()"
       />
     } @else if (editable()) {
-      <button
-        type="button"
-        class="faq-card__question-btn"
-        (click)="startEditingQuestion()"
-      >
+      <button type="button" class="faq-card__question-btn" (click)="startEditingQuestion()">
         <span class="faq-card__question">{{ editedQuestion() }}</span>
         <span class="icon-mask faq-card__edit-icon" aria-hidden="true"></span>
       </button>
@@ -25,13 +21,7 @@
   </div>
 
   @if (editable()) {
-    <textarea
-      class="faq-card__answer-input"
-      rows="3"
-      placeholder="Skriv et svar..."
-      [value]="answerDraft()"
-      (input)="updateAnswer($event)"
-    ></textarea>
+    <textarea class="faq-card__answer-input" rows="3" placeholder="Skriv et svar..." [value]="answerDraft()" (input)="updateAnswer($event)"></textarea>
   } @else if (answer()) {
     <div class="faq-card__answer">{{ answer() }}</div>
   }
@@ -43,21 +33,11 @@
   }
   <div class="form-actions">
     @if (cancelLabel(); as label) {
-      <button
-        class="btn btn--secondary"
-        type="button"
-        [disabled]="busy()"
-        (click)="cancelRequested.emit()"
-      >
+      <button class="btn btn--secondary" type="button" [disabled]="busy()" (click)="cancelRequested.emit()">
         {{ label }}
       </button>
     }
-    <button
-      class="btn btn--primary"
-      type="button"
-      [disabled]="busy() || answerDraft().trim().length === 0"
-      (click)="submitAnswer()"
-    >
+    <button class="btn btn--primary" type="button" [disabled]="busy() || answerDraft().trim().length === 0" (click)="submitAnswer()">
       {{ showBusy() ? 'Sender...' : 'Send og afslut' }}
     </button>
   </div>

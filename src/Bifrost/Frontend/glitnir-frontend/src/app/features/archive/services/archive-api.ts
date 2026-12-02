@@ -1,17 +1,7 @@
 import { httpResource, HttpResourceRef } from '@angular/common/http';
 import { Service } from '@angular/core';
-import {
-  ArchivedConversation,
-  ArchivedConversationMessage,
-  ArchivedFaq,
-  SessionArchiveDetail,
-} from '../archive.model';
-import {
-  normalizeAuthorRole,
-  normalizeHelpType,
-  normalizeMessageType,
-  normalizeStatus,
-} from '../../help-request';
+import { ArchivedConversation, ArchivedConversationMessage, ArchivedFaq, SessionArchiveDetail } from '../archive.model';
+import { normalizeAuthorRole, normalizeHelpType, normalizeMessageType, normalizeStatus } from '../../help-request';
 
 export type ArchiveViewerRole = 'teacher' | 'student';
 
@@ -66,7 +56,6 @@ interface SessionArchiveDetailDto {
   faqs: ArchivedFaqDto[];
   conversations: ArchivedConversationDto[];
 }
-
 
 function mapFaq(dto: ArchivedFaqDto): ArchivedFaq {
   return {
@@ -130,11 +119,7 @@ function mapDetail(dto: SessionArchiveDetailDto): SessionArchiveDetail {
 
 @Service()
 export class ArchiveApi {
-  getArchive(
-    viewerRole: () => ArchiveViewerRole,
-    sessionId: () => string,
-    archiveId: () => string,
-  ): HttpResourceRef<SessionArchiveDetail | undefined> {
+  getArchive(viewerRole: () => ArchiveViewerRole, sessionId: () => string, archiveId: () => string): HttpResourceRef<SessionArchiveDetail | undefined> {
     return httpResource<SessionArchiveDetail>(
       () => {
         const audience = viewerRole() === 'teacher' ? 'teachers' : 'students';
