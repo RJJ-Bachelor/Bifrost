@@ -61,7 +61,9 @@ public sealed class RegisterGeneralizationMessageHandler(
         var question = payload.Question.Trim();
         var existing = await repository.GetAsync(payload.GeneralizationId, cancellationToken);
         if (existing is not null && (existing.SessionId != payload.SessionId || existing.Generation != current ||
-            existing.Question != question || !existing.HelpRequestIds.SequenceEqual(ids)))
+            (existing.Answer is null && existing.Question != question) ||
+            existing.HelpRequestIds.Intersect(ids).Count() < FaqAnswer.MinSourceCount ||
+            existing.HelpRequestIds.Union(ids).Count() > FaqAnswer.MaxSourceCount))
         {
             logger.LogWarning("Discarded generalized message {MessageId} with a conflicting generalization id.", message.Id);
             return;
@@ -81,10 +83,13 @@ public sealed class RegisterGeneralizationMessageHandler(
                 question, ids, clock.GetUtcNow()), cancellationToken);
             await unitOfWork.SaveChangesAsync(cancellationToken);
         }
+        else if (existing.IncludeSources(ids))
+            await unitOfWork.SaveChangesAsync(cancellationToken);
 
         // A failed HelpRequests commit leaves this delivery unacknowledged. Redelivery resumes here.
         var applied = await helpRequests.ExecuteAsync(new ApplyGeneralizationCommand(
-            payload.GeneralizationId, payload.SessionId, current, question, ids), cancellationToken);
+            payload.GeneralizationId, payload.SessionId, current, existing?.Question ?? question, ids,
+            existing?.Answer is { } answer ? new RecordedGeneralizationAnswer(answer, existing.AnsweredByTeacherId!) : null), cancellationToken);
         if (!applied)
             logger.LogInformation("Generalization {GeneralizationId} could no longer be applied to the current help requests.", payload.GeneralizationId);
     }

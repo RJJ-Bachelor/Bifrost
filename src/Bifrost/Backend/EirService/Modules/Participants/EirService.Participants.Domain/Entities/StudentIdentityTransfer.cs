@@ -3,7 +3,7 @@ using Shared.Domain.ValueObjects;
 
 namespace EirService.Participants.Domain.Entities;
 
-public sealed class StudentIdentityTransfer : Entity<string>
+public sealed class StudentIdentityTransfer : AggregateRoot<string>
 {
     public static readonly TimeSpan Lifetime = TimeSpan.FromMinutes(10);
 

@@ -3,7 +3,7 @@ using Shared.Domain.Primitives;
 
 namespace EirService.Participants.Domain.Entities;
 
-public sealed class SessionParticipant : Entity<SessionParticipantId>
+public sealed class SessionParticipant : AggregateRoot<SessionParticipantId>
 {
     private SessionParticipant() { }
 

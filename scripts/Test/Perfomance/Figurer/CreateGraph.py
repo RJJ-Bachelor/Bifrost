@@ -51,14 +51,14 @@
 # ax.plot([0, 1], [30, 30], color="#697c8b", linewidth=2, linestyle="--")
 # ax.axhline(1315, color=CYAN, linestyle=":", linewidth=1)
 
-# ax.text(11, 1150, "P1: 1.315 samtidige forbindelser (1.285 studerende + 30 lærere)", ha="center", color=NAVY, fontsize=9.5, weight="bold")
+# ax.text(11, 1150, "P1: 1.315 samtidige forbindelser (1.285 studerende + 30 undervisere)", ha="center", color=NAVY, fontsize=9.5, weight="bold")
 
 # # Fase-tekster
 # for x, label, ha in [(.5, "Warm-up\n1 min", "center"), (3.5, "Ramp-up\n5 min", "center"), 
 #                      (11, "Steady-state\n10 min", "center"), (16.95, "Ramp-down\n1 min", "right")]:
 #     ax.text(x, 1550, label, ha=ha, va="top", fontsize=9.3, color="#344c5d")
 
-# ax.annotate("30 lærere forbundet", xy=(.5, 30), xytext=(.6, 320), ha="left", fontsize=8.5,
+# ax.annotate("30 undervisere forbundet", xy=(.5, 30), xytext=(.6, 320), ha="left", fontsize=8.5,
 #             color="#596d7b", arrowprops={"arrowstyle": "-", "color": "#748692", "lw": .8})
 
 # ax.set(xlim=(0, 17), ylim=(0, 1650), xlabel="Tid fra teststart (minutter)", ylabel="Antal samtidige forbindelser")
@@ -187,7 +187,7 @@
 #     ax.text(x, 1580, label, ha="center", va="top", fontsize=8.8, color="#344c5d", weight="bold")
 
 # # P1 tekst placeret med GOD LUFT under overskrifterne (y = 1120)
-# ax.text(11, 1140, "P1: 1.315 samtidige forbindelser (1.285 studerende + 30 lærere)", 
+# ax.text(11, 1140, "P1: 1.315 samtidige forbindelser (1.285 studerende + 30 undervisere)", 
 #         ha="center", color=NAVY, fontsize=9.2, weight="bold")
 
 # # -----------------------------------------------------------------------------
@@ -205,8 +205,8 @@
 # ax.text(12.3, 470, "Løbende besvarelser og tømning af restkø (steady-state + drain phase)", 
 #         ha="center", va="bottom", fontsize=8.2, color=GREEN, weight="bold")
 
-# # 30 lærere annotering
-# ax.annotate("30 lærere forbundet", xy=(0.5, 30), xytext=(0.6, 260), ha="left", fontsize=8,
+# # 30 undervisere annotering
+# ax.annotate("30 undervisere forbundet", xy=(0.5, 30), xytext=(0.6, 260), ha="left", fontsize=8,
 #             color="#596d7b", arrowprops={"arrowstyle": "-", "color": "#748692", "lw": 0.8})
 
 # # Akser og ticks
@@ -280,7 +280,7 @@ for x, label in phases:
     ax.text(x, 1580, label, ha="center", va="top", fontsize=8.8, color="#344c5d", weight="bold")
 
 # P1 tekst placeret med GOD LUFT under overskrifterne (y = 1140)
-ax.text(11, 1140, "P1: 1.315 samtidige forbindelser (1.285 studerende + 30 lærere)", 
+ax.text(11, 1140, "P1: 1.315 samtidige forbindelser (1.285 studerende + 30 undervisere)", 
         ha="center", color=NAVY, fontsize=9.2, weight="bold")
 
 # 1. 300 sekunders (5 min) oprettelse: fra min 6 til min 11
@@ -295,8 +295,8 @@ ax.annotate("", xy=(18.65, 420), xytext=(6, 420),
 ax.text(12.3, 470, "Løbende besvarelser og tømning af restkø (steady-state + drain phase)", 
         ha="center", va="bottom", fontsize=8.2, color=GREEN, weight="bold")
 
-# 30 lærere annotering
-ax.annotate("30 lærere forbundet", xy=(0.5, 30), xytext=(0.6, 260), ha="left", fontsize=8,
+# 30 undervisere annotering
+ax.annotate("30 undervisere forbundet", xy=(0.5, 30), xytext=(0.6, 260), ha="left", fontsize=8,
             color="#596d7b", arrowprops={"arrowstyle": "-", "color": "#748692", "lw": 0.8})
 
 # Akser og ticks

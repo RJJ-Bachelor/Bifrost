@@ -54,7 +54,7 @@ public sealed class HelpRequestChangedIntegrationEventHandler(IServiceScopeFacto
         }
 
         // Wait for KnowledgeBase's canonical FAQ answer before notifying any recipient.
-        if (change.Change == "FaqSuggested" || request.IsFaq && change.Change == "Answered") return;
+        if ((change.Change == "FaqSuggested" && !change.FaqAnswerRecorded) || (request.IsFaq && change.Change == "Answered")) return;
 
         // Event handlers are singletons; keep database dependencies in a local scope.
         await using var scope = scopeFactory.CreateAsyncScope();
@@ -101,6 +101,8 @@ public sealed class HelpRequestChangedIntegrationEventHandler(IServiceScopeFacto
             Notify(request.StudentId, NotificationEventType.HelpRequestStarted, $"Det er din tur til fysisk hjælp. {request.DisplayNumber}.");
         if (change.Change == "Answered")
             Notify(request.StudentId, NotificationEventType.HelpRequestAnswered, "Der er kommet svar på din hjælpeanmodning.");
+        if (change.Change == "FaqSuggested")
+            Notify(request.StudentId, NotificationEventType.FaqAnswered, "Der er kommet et fælles FAQ-svar. Bekræft om det hjælper dig.");
 
         // One public invalidation replaces hundreds of per-user database/outbox rows.
         // Personal recipients already reload from their private notification.
@@ -122,7 +124,8 @@ public sealed class HelpRequestChangedIntegrationEventHandler(IServiceScopeFacto
                     canReadRequest ? request.Id : null, change.Change,
                     canReadRequest ? request.Status.ToString() : null, eventType),
                 MessageRoutes.Notifications, MessageRoutes.NotificationCreated, change.OccurredAt,
-                CoalescingKey: $"session-notification:{request.SessionId}:{userId}", Priority: 1));
+                CoalescingKey: $"session-notification:{request.SessionId}:{userId}",
+                Priority: eventType == NotificationEventType.FaqAnswered ? 2 : 1));
         }
     }
 }

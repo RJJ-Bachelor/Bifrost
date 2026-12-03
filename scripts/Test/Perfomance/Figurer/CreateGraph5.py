@@ -101,7 +101,7 @@ ax2.axvline(10000, color=RED, linestyle="--", linewidth=1.2, zorder=2)
 ax2.text(9850, 0.5, "SLA-grænse: 10,0 s", color=RED, ha="right", va="center", fontsize=8, weight="bold")
 
 ax2.set_yticks(y2)
-ax2.set_yticklabels(["K2: Ny anmodn. $\\rightarrow$ Lærer\n(SignalR broadcast)", "K3: Svar $\\rightarrow$ Studerende\n(SignalR direct)"], fontsize=9)
+ax2.set_yticklabels(["K2: Ny anmodn. $\\rightarrow$ Underviser\n(SignalR broadcast)", "K3: Svar $\\rightarrow$ Studerende\n(SignalR direct)"], fontsize=9)
 ax2.set_xlim(0, 10500)
 ax2.set_xticks([0, 2000, 4000, 6000, 8000, 10000])
 ax2.set_xticklabels(["0 s", "2 s", "4 s", "6 s", "8 s", "10 s"])

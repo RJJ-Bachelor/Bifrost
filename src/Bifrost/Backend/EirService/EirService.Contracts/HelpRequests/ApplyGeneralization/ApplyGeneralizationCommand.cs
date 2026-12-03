@@ -7,4 +7,7 @@ public sealed record ApplyGeneralizationCommand(
     Guid SessionId,
     int Generation,
     string Question,
-    Guid[] HelpRequestIds) : ICommand<bool>;
+    Guid[] HelpRequestIds,
+    RecordedGeneralizationAnswer? RecordedAnswer = null) : ICommand<bool>;
+
+public sealed record RecordedGeneralizationAnswer(string Text, string TeacherId);
