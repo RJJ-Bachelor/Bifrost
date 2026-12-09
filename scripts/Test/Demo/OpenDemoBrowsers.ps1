@@ -1,5 +1,5 @@
 param(
-    [string]$FrontendUrl = 'http://localhost:7001',
+    [string]$FrontendUrl = 'http://localhost:7000',
     [int]$StartupTimeoutSeconds = 180,
     [string]$DashboardUrl = 'http://localhost:15199'
 )
