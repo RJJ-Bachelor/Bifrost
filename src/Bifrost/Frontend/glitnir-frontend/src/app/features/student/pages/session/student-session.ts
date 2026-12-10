@@ -1,8 +1,9 @@
 import { Component, DestroyRef, computed, inject, input, signal } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { ActivatedRoute, Router } from '@angular/router';
-import { RealtimeHub } from '../../../../core/realtime/services/realtime-hub';
 import { Topbar } from '../../../../core/layout/topbar/topbar';
+import { NotificationEventType } from '../../../../core/realtime/notification.model';
+import { RealtimeHub } from '../../../../core/realtime/services/realtime-hub';
 import { Card } from '../../../../shared/components/card/card';
 import { Dialog } from '../../../../shared/components/dialog/dialog';
 import { FaqApi, FaqArchiveList, FaqList } from '../../../faq';
@@ -52,7 +53,7 @@ export class StudentSession {
   constructor() {
     this.realtime.notifications$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((notification) => {
       if (notification.sessionId !== this.id()) return;
-      if (notification.eventType !== 'SessionChanged') return;
+      if (notification.eventType !== NotificationEventType.SessionChanged) return;
 
       this.status.reload();
       this.queue.reload();

@@ -3,6 +3,7 @@ import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-i
 import { ActivatedRoute, Router } from '@angular/router';
 import { map, of, switchMap, timer } from 'rxjs';
 import { Topbar } from '../../../../core/layout/topbar/topbar';
+import { NotificationEventType } from '../../../../core/realtime/notification.model';
 import { RealtimeHub } from '../../../../core/realtime/services/realtime-hub';
 import { Card } from '../../../../shared/components/card/card';
 import { StatTile } from '../../../../shared/components/stat-tile/stat-tile';
@@ -97,11 +98,15 @@ export class TeacherSession {
     this.realtime.notifications$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((notification) => {
       if (notification.sessionId !== this.id()) return;
 
-      if (notification.eventType === 'SessionChanged' || notification.eventType === 'HelpRequestCreated' || notification.eventType === 'StudentMessageAdded') {
+      if (
+        notification.eventType === NotificationEventType.SessionChanged ||
+        notification.eventType === NotificationEventType.HelpRequestCreated ||
+        notification.eventType === NotificationEventType.StudentMessageAdded
+      ) {
         this.queue.reload();
       }
 
-      if (notification.eventType === 'SessionChanged') {
+      if (notification.eventType === NotificationEventType.SessionChanged) {
         if (notification.change === 'Answered' || notification.change === 'Completed' || notification.change === 'FaqAccepted') {
           this.statistics.reload();
         }
@@ -124,7 +129,7 @@ export class TeacherSession {
         }
       }
 
-      if (notification.eventType === 'FaqCreated') {
+      if (notification.eventType === NotificationEventType.FaqCreated) {
         this.faqs.reload();
       }
     });

@@ -3,10 +3,11 @@ import { takeUntilDestroyed, toObservable, toSignal } from '@angular/core/rxjs-i
 import { ActivatedRoute, Router } from '@angular/router';
 import { map, of, switchMap, timer } from 'rxjs';
 import { Topbar } from '../../../../core/layout/topbar/topbar';
+import { NotificationEventType } from '../../../../core/realtime/notification.model';
+import { RealtimeHub } from '../../../../core/realtime/services/realtime-hub';
 import { Card } from '../../../../shared/components/card/card';
 import { Dialog } from '../../../../shared/components/dialog/dialog';
 import { delayedSignal } from '../../../../shared/utils/delayed-signal';
-import { RealtimeHub } from '../../../../core/realtime/services/realtime-hub';
 import { Chat, HelpRequestApi, type HelpRequest } from '../../../help-request';
 import { SessionApi } from '../../../session';
 import { QueueAwaitingConfirmation } from './components/queue-awaiting-confirmation/queue-awaiting-confirmation';
@@ -137,6 +138,9 @@ export class Queue {
   protected readonly cancelling = signal(false);
   protected readonly showCancelling = delayedSignal(this.cancelling);
   protected readonly cancelError = signal<string | null>(null);
+  protected readonly sendingMessage = signal(false);
+  protected readonly sendError = signal<string | null>(null);
+  protected readonly answeredRequestId = signal<string | null>(null);
 
   constructor() {
     effect(() => {
@@ -149,10 +153,14 @@ export class Queue {
     this.realtime.notifications$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((notification) => {
       if (notification.sessionId !== this.id()) return;
 
-      if (notification.eventType === 'SessionChanged' || notification.eventType === 'HelpRequestStarted' || notification.eventType === 'HelpRequestAnswered') {
+      if (
+        notification.eventType === NotificationEventType.SessionChanged ||
+        notification.eventType === NotificationEventType.HelpRequestStarted ||
+        notification.eventType === NotificationEventType.HelpRequestAnswered
+      ) {
         const wasOurs = notification.helpRequestId !== null && this.requests.value().some((request) => request.id === notification.helpRequestId);
 
-        if (notification.eventType === 'HelpRequestAnswered' && wasOurs && notification.helpRequestId !== null) {
+        if (notification.eventType === NotificationEventType.HelpRequestAnswered && wasOurs && notification.helpRequestId !== null) {
           this.answeredRequestId.set(notification.helpRequestId);
         }
 
@@ -160,12 +168,12 @@ export class Queue {
         this.requests.reload();
       }
 
-      if (notification.eventType === 'FaqAnswered') {
+      if (notification.eventType === NotificationEventType.FaqAnswered) {
         this.queue.reload();
         this.requests.reload();
       }
 
-      if (notification.eventType === 'FaqCreated') {
+      if (notification.eventType === NotificationEventType.FaqCreated) {
         this.requests.reload();
       }
     });
@@ -211,11 +219,6 @@ export class Queue {
     this.answeredRequestId.set(null);
     this.backToSession();
   }
-
-  protected readonly sendingMessage = signal(false);
-  protected readonly sendError = signal<string | null>(null);
-
-  protected readonly answeredRequestId = signal<string | null>(null);
 
   protected respondToFaq(accept: boolean): void {
     const request = this.activeRequest();
