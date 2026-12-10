@@ -9,12 +9,10 @@ var rabbitmqPassword = builder.AddParameter("rabbitmq-password", "guest", secret
 
 var rabbitmq = builder
     .AddRabbitMQ("rabbitmq", rabbitmqUsername, rabbitmqPassword, port: 5001)
-    //.WithDataVolume()
     .WithManagementPlugin(port: 5002);
 
 // Postgres
 var postgres = builder.AddPostgres("postgres", port: 5000)
-    //.WithDataVolume()
     .WithInitFiles("./postgres/init");
 
 var eirDatabase = postgres.AddDatabase("eir");
@@ -23,7 +21,7 @@ var mimirDatabase = postgres.AddDatabase("mimir");
 var varDatabase = postgres.AddDatabase("var");
 
 // Gemini
-var geminiApiKey = builder.AddParameter("gemini-api-key", secret: true);
+var geminiApiKey = builder.AddParameter("gemini-api-key", secret: true).AsOptional();
 
 // Generalization: Fake (default in appsettings.json) or Gemini with the https-gemini launch profile
 var generalizationDecider = builder.AddParameter("generalization-decider");
@@ -102,12 +100,6 @@ builder.AddJavaScriptApp("glitnir-frontend", "../../../Frontend/glitnir-frontend
     .WithRunScript("start")
     .WithHttpEndpoint(targetPort: 7002, port: 7000, env: "PORT")
     .WaitFor(heimdallGateway);
-
-builder.AddJavaScriptApp("test-frontend", "../../../Temp/TestFrontend")
-    .WithRunScript("start")
-    .WithHttpEndpoint(targetPort: 7003, port: 7001, env: "PORT")
-    .WaitFor(heimdallGateway);
-
 
 // Build
 builder.Build().Run();

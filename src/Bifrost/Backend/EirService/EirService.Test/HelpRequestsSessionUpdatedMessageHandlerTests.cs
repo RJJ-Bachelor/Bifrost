@@ -9,7 +9,7 @@ namespace EirService.Test;
 public sealed class HelpRequestsHandleSessionChangeCommandHandlerTests
 {
     [Fact]
-    public async Task DeletedLogsCleanupForAllSessionMessagesAcrossAllGenerations()
+    public async Task DeletedRemovesAllSessionMessagesAcrossAllGenerations()
     {
         var logger = new RecordingLogger();
         var repository = new RecordingArchives();
@@ -20,8 +20,8 @@ public sealed class HelpRequestsHandleSessionChangeCommandHandlerTests
         var logged = Assert.Single(logger.Messages);
         Assert.Contains(update.SessionId.ToString(), logged);
         Assert.Contains(update.EventId.ToString(), logged);
-        Assert.Contains("all session messages across all generations", logged);
-        Assert.Contains("not implemented yet", logged);
+        Assert.Contains("across all generations", logged);
+        Assert.Equal(update.SessionId, Assert.Single(repository.DeletedSessions));
         Assert.Empty(repository.Cleanups);
     }
 
@@ -67,6 +67,12 @@ public sealed class HelpRequestsHandleSessionChangeCommandHandlerTests
     private sealed class RecordingArchives : IArchivedConversationRepository
     {
         public List<(Guid, int)> Cleanups { get; } = [];
+        public List<Guid> DeletedSessions { get; } = [];
+        public Task DeleteSessionAsync(Guid sessionId, CancellationToken cancellationToken)
+        {
+            DeletedSessions.Add(sessionId);
+            return Task.CompletedTask;
+        }
         public Task ArchiveQueueAsync(Guid sessionId, int generation, CancellationToken cancellationToken)
         {
             Cleanups.Add((sessionId, generation));

@@ -18,6 +18,8 @@ using Shared.Infrastructure.Persistence.UnitOfWork;
 using Npgsql;
 using Shared.Infrastructure.Persistence;
 using System.Data.Common;
+using EirService.Contracts.KnowledgeBase.DeleteSessionData;
+using FastEndpoints;
 
 namespace EirService.KnowledgeBase.Infrastructure;
 
@@ -31,6 +33,8 @@ public static class DependencyInjection
         services.AddDbContext<EirKnowledgeBaseDbContext>((provider, options) => options.UseNpgsql(provider.GetRequiredKeyedService<DbDataSource>("eir"),
             postgres => postgres.MigrationsHistoryTable("__EFMigrationsHistory", "knowledgebase")));
         services.AddScoped<IFaqRepository, FaqRepository>();
+        services.AddScoped<ICommandHandler<DeleteSessionFaqsCommand>, DeleteSessionFaqsCommandHandler>();
+        services.AddInternalCommand<DeleteSessionFaqsCommand>(EirModuleRoutes.DeleteSessionFaqs);
         services.AddUnitOfWork<IFaqRepository, EirKnowledgeBaseDbContext>();
         services.AddScoped<IUnitOfWork<IFaqRepository>, KnowledgeBaseUnitOfWork>();
         services.AddRabbitMqMessageBus(configuration);
@@ -42,7 +46,8 @@ public static class DependencyInjection
         var maximumAttempts = configuration.GetValue("Messaging:Delivery:MaximumAttempts", 8);
         services.AddMessageReceiver<FaqAnsweredIntegrationEvent, EirKnowledgeBaseDbContext, FaqAnsweredMessageHandler>(
             "eir.knowledgebase.faq-answered", maximumAttempts: maximumAttempts);
-        // This existing workflow commits KnowledgeBase before HelpRequests. Completion is recorded only after both steps.
+        // This handler saves KnowledgeBase and HelpRequests separately. Mark the message
+        // as handled only after both steps, so a failed second step is retried.
         services.AddMessageReceiver<GeneralizedCreatedMessage, EirKnowledgeBaseDbContext, RegisterGeneralizationMessageHandler>(
             "eir.knowledgebase.generalized-created", transactional: false, maximumAttempts: maximumAttempts);
         services.AddModuleMessageSubscriber<FaqAnsweredIntegrationEvent>(EirModuleRoutes.FaqAnswerRecorded);

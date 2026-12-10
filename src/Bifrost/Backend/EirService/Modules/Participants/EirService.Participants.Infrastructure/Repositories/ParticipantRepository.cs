@@ -3,29 +3,56 @@ using EirService.Participants.Domain.Entities;
 using EirService.Participants.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using FastEndpoints;
+using EirService.Contracts.Sessions.GetSessionGenerations;
+using EirService.Contracts.Exceptions;
+using Shared.Infrastructure.Persistence;
 
 namespace EirService.Participants.Infrastructure.Repositories;
 
 public sealed class ParticipantRepository(EirParticipantDbContext dbContext) : IParticipantRepository
 {
+    // Each join holds a connection while checking Sessions through another context.
+    // Limit concurrent joins so that check can still get a connection from the shared pool.
+    private static readonly SemaphoreSlim JoinSlots = new(8, 8);
+
     public async Task JoinAsync(SessionParticipant participant, CancellationToken cancellationToken)
     {
+        await JoinSlots.WaitAsync(cancellationToken);
+        try { await JoinCoreAsync(participant, cancellationToken); }
+        finally { JoinSlots.Release(); }
+    }
+
+    private async Task JoinCoreAsync(SessionParticipant participant, CancellationToken cancellationToken)
+    {
+        await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        await SessionDataCleanup.LockAsync(dbContext, participant.SessionId, cancellationToken);
+        var sessions = await new GetSessionGenerationsQuery([participant.SessionId]).ExecuteAsync(cancellationToken);
+        if (!sessions.ContainsKey(participant.SessionId))
+            throw new OperationConflictException("The session no longer exists.");
         var existing = await dbContext.Participants.SingleOrDefaultAsync(member => member.SessionId == participant.SessionId &&
             member.SubjectId == participant.SubjectId && member.Role == participant.Role, cancellationToken);
         if (existing is not null)
         {
             existing.UpdateDisplayName(participant.DisplayName);
             await dbContext.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
             return;
         }
         dbContext.Participants.Add(participant);
-        try { await dbContext.SaveChangesAsync(cancellationToken); }
+        try
+        {
+            await dbContext.SaveChangesAsync(cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+        }
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException
             { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "PK_session_participants" })
         {
-            // Joining twice, including concurrent joins, preserves the original membership.
+            // Reload the membership saved by the other join instead of replacing it.
             dbContext.ChangeTracker.Clear();
-            await JoinAsync(participant, cancellationToken);
+            await transaction.RollbackAsync(cancellationToken);
+            await transaction.DisposeAsync();
+            await JoinCoreAsync(participant, cancellationToken);
         }
     }
 

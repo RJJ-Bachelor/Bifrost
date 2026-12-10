@@ -1,5 +1,8 @@
 {
   "appHost": {
     "path": "YggdrasilService.AppHost/YggdrasilService.AppHost.csproj"
+  },
+  "sdk": {
+    "version": "17.0.1"
   }
 }

@@ -4,6 +4,7 @@ using EirService.HelpRequests.Domain.Entities;
 using EirService.HelpRequests.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Shared.Application.Persistence;
+using Shared.Infrastructure.Persistence;
 
 namespace EirService.HelpRequests.Infrastructure.Repositories;
 
@@ -100,6 +101,7 @@ public sealed class HelpRequestRepository(
     {
         using var writeSlot = await HelpRequestUnitOfWork.EnterWriteAsync(cancellationToken);
         await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+        await SessionDataCleanup.LockAsync(dbContext, sessionId, cancellationToken);
         // Acquire the queue lock before locking a row, matching archival cleanup's lock order.
         var queueKey = $"helprequests:{sessionId}:{generation}";
         await dbContext.Database.ExecuteSqlInterpolatedAsync(

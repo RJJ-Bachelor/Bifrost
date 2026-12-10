@@ -45,9 +45,9 @@ public static class DependencyInjection
         services.AddRabbitMqMessageBus(configuration);
         services.AddRabbitMqQueue(MessageRoutes.NotificationCreated, MessageRoutes.Notifications, MessageRoutes.NotificationCreated);
         services.AddRabbitMqQueue(MessageRoutes.SessionChanged, MessageRoutes.Notifications, MessageRoutes.SessionChanged);
-        services.AddRabbitMqQueue("gna-request-updated", MessageRoutes.Requests, MessageRoutes.HelpRequestUpdated);
         services.AddScoped<INotificationMessageHandler, NotificationMessageHandler>();
         services.AddScoped<INotificationRepository, NotificationRepository>();
+        services.AddScoped<SessionNotificationCleanup>();
         services.AddScoped<IUnitOfWork<INotificationRepository>, NotificationUnitOfWork>();
         services.TryAddSingleton(TimeProvider.System);
         services.AddHostedService<NotificationOutboxDispatcher>();

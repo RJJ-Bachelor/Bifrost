@@ -7,6 +7,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Shared.Application.Messaging;
 using Shared.Application.Messaging.Contracts;
+using Shared.Infrastructure.Persistence;
 
 namespace GnaService.Infrastructure.Persistence.Outbox;
 
@@ -26,7 +27,7 @@ public sealed class NotificationOutboxDispatcher(
         {
             try
             {
-                // A full successful page may leave more work; only wait when idle or after failure.
+                // Drain full pages before waiting for the next poll.
                 if (await DispatchPageAsync(stoppingToken)) continue;
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { return; }
@@ -46,8 +47,10 @@ public sealed class NotificationOutboxDispatcher(
     {
         await using var scope = scopeFactory.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<GnaNotificationDbContext>();
+        var now = timeProvider.GetUtcNow();
         var pending = await dbContext.Outbox
-            .Where(message => message.PublishedAtUtc == null && message.RoutingKey == MessageRoutes.NotificationDeliveryRequested)
+            .Where(message => message.PublishedAtUtc == null && message.RoutingKey == MessageRoutes.NotificationDeliveryRequested &&
+                message.DeadLetteredAtUtc == null && (message.NextAttemptAtUtc == null || message.NextAttemptAtUtc <= now))
             .OrderBy(message => message.LastAttemptAtUtc ?? message.CreatedAtUtc).ThenBy(message => message.Id)
             .Take(PageSize)
             .Select(message => message.Id)
@@ -71,8 +74,10 @@ public sealed class NotificationOutboxDispatcher(
         await using var scope = scopeFactory.CreateAsyncScope();
         var dbContext = scope.ServiceProvider.GetRequiredService<GnaNotificationDbContext>();
         var dispatcher = scope.ServiceProvider.GetRequiredService<NotificationDispatcher>();
+        var now = timeProvider.GetUtcNow();
         var message = await dbContext.Outbox.SingleOrDefaultAsync(
-            item => item.Id == messageId && item.PublishedAtUtc == null, cancellationToken);
+            item => item.Id == messageId && item.PublishedAtUtc == null && item.DeadLetteredAtUtc == null &&
+                (item.NextAttemptAtUtc == null || item.NextAttemptAtUtc <= now), cancellationToken);
         if (message is null) return false;
 
         var previousActivity = Activity.Current;
@@ -84,6 +89,15 @@ public sealed class NotificationOutboxDispatcher(
             activity?.SetTag("messaging.message.id", message.MessageId);
             var notification = JsonSerializer.Deserialize<NotificationDeliveryRequestedMessage>(message.Payload, JsonOptions)
                 ?? throw new JsonException("The notification delivery payload is missing.");
+            if (notification.NotificationId == Guid.Empty || string.IsNullOrWhiteSpace(notification.UserId) ||
+                string.IsNullOrWhiteSpace(notification.Message))
+                throw new InvalidDataException("A notification delivery requires an id, a recipient and a message.");
+            if (notification.SessionId is { } sessionId && await dbContext.Set<DeletedSession>()
+                .AnyAsync(session => session.SessionId == sessionId, cancellationToken))
+            {
+                await dbContext.Outbox.Where(item => item.Id == messageId).ExecuteDeleteAsync(cancellationToken);
+                return true;
+            }
             await dispatcher.DispatchAsync(notification, cancellationToken);
             message.MarkPublished(timeProvider.GetUtcNow());
             await dbContext.SaveChangesAsync(cancellationToken);
@@ -92,8 +106,9 @@ public sealed class NotificationOutboxDispatcher(
         catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
         catch (Exception exception)
         {
-            message.MarkFailed(timeProvider.GetUtcNow());
-            logger.LogError(exception, "Notification outbox message {MessageId} failed; it will be retried.", message.MessageId);
+            message.ScheduleRetry(timeProvider.GetUtcNow(), exception, permanent: exception is JsonException or InvalidDataException);
+            logger.LogError(exception, "Notification outbox message {MessageId} failed; parked: {Parked}, next attempt: {NextAttemptAtUtc}.",
+                message.MessageId, message.DeadLetteredAtUtc is not null, message.NextAttemptAtUtc);
             await dbContext.SaveChangesAsync(cancellationToken);
             return false;
         }

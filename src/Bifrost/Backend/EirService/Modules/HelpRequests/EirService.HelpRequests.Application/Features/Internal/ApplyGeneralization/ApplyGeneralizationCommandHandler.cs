@@ -34,8 +34,8 @@ public sealed class ApplyGeneralizationCommandHandler(
         var existingFaq = targets.ExistingFaq;
         if (existingFaq is not null)
         {
-            // The teacher's answer can reach HelpRequests before KnowledgeBase records it.
-            // Retry the delivery so late joiners are notified only after the canonical answer exists.
+            // HelpRequests may already have the teacher's answer while KnowledgeBase is still saving it.
+            // Retry until that saved answer is available, so new sources receive the same answer.
             if (existingFaq.Status == HelpRequestStatus.CompletedByDigital && command.RecordedAnswer is null)
                 throw new InvalidOperationException("The FAQ answer must be recorded before more requests can join it.");
             if (existingFaq.Messages.SingleOrDefault(message => message.MessageType == HelpRequestMessageType.FaqQuestion)?.Text != question)
@@ -46,7 +46,7 @@ public sealed class ApplyGeneralizationCommandHandler(
         var changed = false;
         foreach (var request in targets.Sources.Where(request => request.CanLinkToFaq))
         {
-            // A replay must not offer an answer again after the student has rejected it.
+            // A repeated delivery must not offer the same answer after the student has rejected it.
             if (command.RecordedAnswer is { } previous && request.Messages.Any(message =>
                 message.MessageType == HelpRequestMessageType.FaqAnswer && message.IsRejected &&
                 message.AuthorId == previous.TeacherId && message.Text.Value == previous.Text &&
@@ -54,7 +54,7 @@ public sealed class ApplyGeneralizationCommandHandler(
                     faqQuestion.IsRejected && faqQuestion.SequenceNumber == message.SequenceNumber - 1 && faqQuestion.Text == question)))
                 continue;
             request.LinkToFaq(command.GeneralizationId, question, now);
-            // Offer the recorded answer only to requests linked by this delivery.
+            // Only sources linked now need an answer; existing sources may already have responded.
             if (command.RecordedAnswer is { } recorded)
                 request.SuggestFaq(command.GeneralizationId, recorded.TeacherId, new MessageText(recorded.Text), now,
                     question, answerRecorded: true);
@@ -68,10 +68,10 @@ public sealed class ApplyGeneralizationCommandHandler(
             changed = true;
         }
         else if (changed)
-            // Include the FAQ's concurrency token: answering and extending it must not lose a late joiner.
+            // Also update the FAQ row so a concurrent teacher answer detects the new source requests.
             existingFaq.RegisterFaqSourcesChanged(now);
-        // Commit the FAQ, source conversations and their outbox events together. Source xmin
-        // conflicts propagate so the consumer retries against the latest request state.
+        // Save the FAQ, source conversations and outgoing events together. A concurrent
+        // source update fails this save, and the consumer retries with the latest request state.
         if (changed) await unitOfWork.SaveChangesAsync(cancellationToken);
         return true;
     }

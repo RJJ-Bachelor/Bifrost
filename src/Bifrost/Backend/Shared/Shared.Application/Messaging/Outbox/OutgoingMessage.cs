@@ -24,7 +24,8 @@ public sealed record OutgoingMessage(
         return new(id, command, InternalMessageRoutes.Exchange, routingKey);
     }
 
-    // Coalesce only explicitly keyed messages within one commit; keep all other integration events.
+    // Messages with the same key collapse to one per commit; the highest priority wins.
+    // A missing key means the message must be kept separately.
     public static IEnumerable<OutgoingMessage> Coalesce(IEnumerable<OutgoingMessage> messages) =>
         messages.Select((message, index) => (Message: message, Index: index))
             .GroupBy(item => (item.Message.CoalescingKey,

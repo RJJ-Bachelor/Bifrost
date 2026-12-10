@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Shared.Application.Persistence;
 using Shared.Infrastructure.Persistence.UnitOfWork;
+using Shared.Infrastructure.Persistence;
 
 namespace EirService.Sessions.Infrastructure.Persistence;
 
@@ -26,7 +27,10 @@ public sealed class SessionUnitOfWork(EirSessionDbContext dbContext, TimeProvide
             .OrderBy(generation => generation.SessionId).ThenBy(generation => generation.Generation).ToArray();
         await using var transaction = generations.Length > 0 && dbContext.Database.CurrentTransaction is null
             ? await dbContext.Database.BeginTransactionAsync(cancellationToken) : null;
-        // Coordinate generation changes and deletion with queue writes, FAQ creation and archive cleanup.
+        // Queue writes, FAQ creation and archive cleanup take these locks too, so they
+        // cannot commit while this operation changes the generation or deletes the session.
+        foreach (var sessionId in generations.Select(generation => generation.SessionId).Distinct())
+            await SessionDataCleanup.LockAsync(dbContext, sessionId, cancellationToken);
         foreach (var generation in generations)
         {
             var queueKey = $"helprequests:{generation.SessionId}:{generation.Generation}";
@@ -42,7 +46,7 @@ public sealed class SessionUnitOfWork(EirSessionDbContext dbContext, TimeProvide
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException
             { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "IX_archives_SessionId_Generation" })
         {
-            // Concurrent archives can reach the unique generation index before the session concurrency token.
+            // Two archives can collide on the unique index before EF detects the generation conflict.
             throw new UnitOfWorkConcurrencyException(exception);
         }
     }

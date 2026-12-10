@@ -22,38 +22,27 @@ public sealed class HelpRequestChangedIntegrationEventHandler(IServiceScopeFacto
     {
         var change = notification.DomainEvent;
         var request = change.Request;
-        notification.EnqueueIntegrationEvent(OutgoingMessage.Event(change.Id,
-            new HelpRequestUpdatedIntegrationEvent(change.Id, request.Id, request.SessionId, request.Generation,
-                request.StudentId, change.Change, request.Status.ToString(), request.HelpType.ToString(),
-                request.AssignedTeacherId, request.QueuedAt, change.OccurredAt),
-            MessageRoutes.Requests, MessageRoutes.HelpRequestUpdated, change.OccurredAt));
         if (change.Change == "Created")
         {
-            // Both help types contribute their original question. Follow-ups only update the queue.
+            // Mimir receives the original question for both help types. Follow-ups stay in this conversation.
             var text = request.Messages.Single(message => message.MessageType == HelpRequestMessageType.StudentQuestion).Text.Value;
             notification.EnqueueIntegrationEvent(OutgoingMessage.Event(change.Id,
                 new HelpRequestCreatedMessage(request.Id, request.SessionId, request.Generation, text),
                 MessageRoutes.Requests, MessageRoutes.HelpRequestCreated, change.OccurredAt));
         }
 
-        if (change.Change == "Answered")
+        if (change.Change == "Answered" && request.IsFaq)
         {
             var messages = request.Messages.OrderBy(message => message.SequenceNumber).ToArray();
-            var answer = messages.Last(message => message.MessageType is HelpRequestMessageType.TeacherAnswer or HelpRequestMessageType.FaqAnswer);
-            if (request.IsFaq)
-                notification.EnqueueModuleEvent(
-                    new FaqAnsweredIntegrationEvent(request.Id, request.SessionId, request.Generation,
-                        answer.Text.Value, request.AssignedTeacherId!, change.OccurredAt,
-                        messages.Single(message => message.MessageType == HelpRequestMessageType.FaqQuestion).Text.Value),
-                    EirModuleRoutes.FaqAnswerRecorded, change.OccurredAt);
-            else notification.EnqueueIntegrationEvent(OutgoingMessage.Event(change.Id,
-                new HelpRequestAnsweredMessage(request.Id, request.SessionId, request.Generation,
-                    messages.Last(message => message.MessageType is HelpRequestMessageType.StudentQuestion or HelpRequestMessageType.FollowUpQuestion).Text.Value,
-                    answer.Text.Value),
-                MessageRoutes.Requests, MessageRoutes.HelpRequestAnswered, change.OccurredAt));
+            var answer = messages.Last(message => message.MessageType == HelpRequestMessageType.FaqAnswer);
+            notification.EnqueueModuleEvent(
+                new FaqAnsweredIntegrationEvent(request.Id, request.SessionId, request.Generation,
+                    answer.Text.Value, request.AssignedTeacherId!, change.OccurredAt,
+                    messages.Single(message => message.MessageType == HelpRequestMessageType.FaqQuestion).Text.Value),
+                EirModuleRoutes.FaqAnswerRecorded, change.OccurredAt);
         }
 
-        // Wait for KnowledgeBase's canonical FAQ answer before notifying any recipient.
+        // FAQ answer notifications wait until KnowledgeBase has saved the shared answer.
         if ((change.Change == "FaqSuggested" && !change.FaqAnswerRecorded) || (request.IsFaq && change.Change == "Answered")) return;
 
         // Event handlers are singletons; keep database dependencies in a local scope.
@@ -62,8 +51,8 @@ public sealed class HelpRequestChangedIntegrationEventHandler(IServiceScopeFacto
         var session = await sessions.ExecuteAsync(new GetHelpRequestSessionQuery(request.SessionId), cancellationToken);
         if (session is null || session.Generation != request.Generation) return;
 
-        // Resolved FAQ confirmations leave other students' queue data unchanged.
-        // Reservations change the shared unreserved count, so all participants refresh.
+        // Accepting a FAQ or cancelling a linked request does not change the waiting queue.
+        // A reservation does change its unreserved count, so participants need that update too.
         var changesSharedQueue = change.Change switch
         {
             "FaqAccepted" => false,
@@ -104,8 +93,8 @@ public sealed class HelpRequestChangedIntegrationEventHandler(IServiceScopeFacto
         if (change.Change == "FaqSuggested")
             Notify(request.StudentId, NotificationEventType.FaqAnswered, "Der er kommet et fælles FAQ-svar. Bekræft om det hjælper dig.");
 
-        // One public invalidation replaces hundreds of per-user database/outbox rows.
-        // Personal recipients already reload from their private notification.
+        // Send one queue-refresh message for the remaining participants instead of storing
+        // a notification per user. Personal notifications already tell their recipients to reload.
         var audience = recipients.Distinct(StringComparer.Ordinal).Except(personalRecipients, StringComparer.Ordinal).ToArray();
         if (audience.Length > 0)
             notification.EnqueueIntegrationEvent(OutgoingMessage.Event(change.Id,

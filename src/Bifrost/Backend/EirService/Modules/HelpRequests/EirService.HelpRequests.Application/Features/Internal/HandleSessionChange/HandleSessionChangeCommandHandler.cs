@@ -14,8 +14,8 @@ public sealed class HandleSessionChangeCommandHandler(
         cancellationToken.ThrowIfCancellationRequested();
         if (command.EventType == SessionChangeType.Deleted)
         {
-            // Cleanup will be implemented here for all requests in the session, across every generation.
-            logger.LogInformation("HelpRequests received deletion of session {SessionId}: cleanup requested for all session messages across all generations. Event {EventId} at {UpdatedAtUtc}. Cleanup is not implemented yet.",
+            await repository.DeleteSessionAsync(command.SessionId, cancellationToken);
+            logger.LogInformation("Deleted all requests and archived conversations for session {SessionId}, across all generations. Event {EventId} at {UpdatedAtUtc}.",
                 command.SessionId, command.EventId, command.UpdatedAtUtc);
         }
         if (command.EventType == SessionChangeType.Archived)

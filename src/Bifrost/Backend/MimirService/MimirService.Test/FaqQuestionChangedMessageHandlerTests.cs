@@ -107,6 +107,8 @@ public sealed class FaqQuestionChangedMessageHandlerTests
             return Task.CompletedTask;
         }
 
+        public Task<bool> IsSessionDeletedAsync(Guid sessionId, CancellationToken cancellationToken) => Task.FromResult(false);
+
         public Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
         public Task<IReadOnlyList<HelpRequest>> GetWaitingAsync(Guid sessionId, int generation, CancellationToken cancellationToken) =>
@@ -115,7 +117,7 @@ public sealed class FaqQuestionChangedMessageHandlerTests
             CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<IReadOnlyList<Guid>> GetGeneralizationMemberIdsAsync(Guid generalizationId,
             CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<bool> TryAddAsync(HelpRequest request, Generalization? generalization, OutgoingMessage? reply,
+        public Task<AddHelpRequestResult> TryAddAsync(HelpRequest request, Generalization? generalization, OutgoingMessage? reply,
             CancellationToken cancellationToken) => throw new NotSupportedException();
         public Task<(int Requests, int Generalizations)> DeleteSessionDataAsync(Guid sessionId, int? beforeGeneration,
             CancellationToken cancellationToken) => throw new NotSupportedException();

@@ -20,7 +20,7 @@ Hvis du allerede har data fra frontenden, kan du bruge
 1. Start Heimdall, Eir og deres normale afhængigheder i `Development`. FAQ-flowet bruger også Mimir og RabbitMQ.
 2. Kør **Login → Teacher → Login** som normalt. `teacherUsername` og `teacherPassword` bruges af den eksisterende login-helper; Bruno gemmer teacher-cookien.
 3. Åbn **Development → FAQ demo**, sæt `studentCount` i JSON-bodyen til et tal mellem 2 og 20 (standard 6), og send **Seed FAQ demo**. Forvent `201 Created`. Ved en fejl vises den almindelige HTTP-status og response body; sessionsvariabler ændres kun ved succes.
-4. Åbn den nye session i test-frontenden med samme underviser. Svaret indeholder session-id, studenterkode og underviserkode. En anden underviser kan joine med underviserkoden.
+4. Åbn den nye session i Glitnir på `http://localhost:7000` med samme underviser. Svaret indeholder session-id, studenterkode og underviserkode. En anden underviser kan joine med underviserkoden.
 5. Send **MimirService → Publish generalization (dummy data)**, når du vil sende et fælles spørgsmål om de to første HelpRequests via Mimir. JSON-bodyen kan redigeres direkte, og seed-kaldet har udfyldt ID'erne. Forvent `202 Accepted`. Beskeden leveres asynkront gennem den normale outbox og RabbitMQ.
 6. Brug **Get teacher queue**, indtil FAQ'en står først med `isFaq: true` og uden en tildelt underviser. Genlevering med samme generaliserings-id tilføjer ikke spørgsmålet igen.
 7. Run **Take next FAQ** once, then **Answer FAQ** with the same teacher login. Edit the answer in `text` and the FAQ question in the optional `question` field directly in the JSON body. Omit `question` to preserve the original question. The answer request verifies that the reserved ID belongs to the demo's FAQ.
@@ -97,7 +97,7 @@ har gemt eventet i outboxen; Eir validerer modtagerne ved den asynkrone behandli
 
 Allerede besvarede anmodninger og deres genåbnede opfølgninger får ingen nye
 FAQ-notifikationer eller krav om accept/afvisning. Det fælles FAQ-svar kan stadig læses
-med **Student → KnowledgeBase → GetStudentFaqs** og i test-frontendens fælles oversigt.
+med **Student → KnowledgeBase → GetStudentFaqs** og i Glitnirs FAQ-oversigt.
 
 Hvis `generalizationId` tidligere gav en GUID-/JSON-fejl, genindlæs collectionen i Bruno og
 kør **Seed FAQ demo** igen før Publish. Publish kontrollerer nu det opløste JSON-payload
@@ -109,7 +109,7 @@ Der skal ikke kopieres GUID'er manuelt i det seedede forløb.
 Dette forløb kræver ikke Seed FAQ demo og bruger dine eksisterende anmodninger:
 
 1. Log ind som underviser i Bruno. Opret en session og mindst to HelpRequests gennem
-   de almindelige Bruno-kald eller test-frontenden. Alle anmodninger skal høre til samme
+   de almindelige Bruno-kald eller Glitnir. Alle anmodninger skal høre til samme
    session og dens **aktuelle generation**. Til accept/afvisning skal de fysiske eller digitale
    anmodninger være ubesvarede, `Pending` og uden en reserveret underviser.
 2. Ved Bruno-oprettelse gemmes `sessionId` og `sessionGeneration` automatisk. For en
@@ -128,7 +128,7 @@ Dette forløb kræver ikke Seed FAQ demo og bruger dine eksisterende anmodninger
    `isFaq: true` before answering with **AnswerHelpRequest** or **AnswerFaq (edit question)**.
    The latter sends the revised question in `question` together with the answer in `text`.
    Both requests automatically use the actual reservation's ID as `teacherHelpRequestId`.
-6. Åbn de oprindelige fysiske eller digitale elevanmodninger i test-frontenden eller Bruno. Underviserens FAQ-svar
+6. Åbn de oprindelige fysiske eller digitale elevanmodninger i Glitnir eller Bruno. Underviserens FAQ-svar
    giver `AwaitingConfirmation`. Eleven kan nu acceptere eller afvise i frontenden eller
    gennem **Student → HelpRequests → RespondToFaq → AcceptFaq / RejectFaq**. Brug den
    oprindelige elevs cookie og `studentHelpRequestId`; en FAQ-reservation bevarer dette ID.
@@ -166,3 +166,21 @@ Til manuelle kald i en eksisterende session bruges
 `EirService/Student/HelpRequests/CreateHelpRequest/CreateDigitalRequest`.
 
 Se [FAQ-endpoints og brug af ID'er](../README.md#faq-og-generalisering) for de almindelige student- og teacher-kald.
+
+## Browser-smoke
+
+De to scripts under `lib` kan køres fra repositoryets rod, når Aspire-miljøet er startet:
+
+```powershell
+node scripts/Bifrost-JPF/lib/browser-login-test.cjs
+node scripts/Bifrost-JPF/lib/glitnir-browser-test.cjs
+```
+
+De bruger den installerede Chrome og den lokale `playwright-core`-installation under
+`artifacts/login-browser/node_modules`. Som standard bruger de Glitnir på
+`http://localhost:7000` og Heimdall på `http://localhost:6004`. Adresserne kan ændres
+med `BIFROST_FRONTEND_URL` og `BIFROST_GATEWAY_URL`; login kan ændres med
+`BIFROST_TEACHER_USERNAME` og `BIFROST_TEACHER_PASSWORD`.
+
+Login-scriptet kontrollerer browserens cookies og underviseradgang. Glitnir-scriptet
+afprøver et forløb med session, elevspørgsmål, svar, realtime-opdateringer og sletning.

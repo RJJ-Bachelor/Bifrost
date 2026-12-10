@@ -23,7 +23,7 @@ public sealed class OutboxDispatcher<TDbContext>(
         {
             try
             {
-                // A full successful page may leave more work; only wait when idle or after failure.
+                // Process the next page immediately when all 50 messages succeeded.
                 if (await PublishPageAsync(stoppingToken, false)) continue;
             }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { return; }
@@ -31,7 +31,7 @@ public sealed class OutboxDispatcher<TDbContext>(
             {
                 logger.LogError(exception, "Outbox delivery failed; pending messages will be retried.");
             }
-            // Delay from the completed attempt: failures must not spin on an already elapsed timer.
+            // Wait after the attempt finishes, so a slow failure still gets a pause before retrying.
             try { await Task.Delay(interval, timeProvider, stoppingToken); }
             catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested) { return; }
         }
@@ -67,14 +67,14 @@ public sealed class OutboxDispatcher<TDbContext>(
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }
             catch (Exception exception)
             {
-                // Failed rows move behind unattempted work; one bad route cannot starve the queue.
+                // Save the next attempt time so a failing message does not block the rest of the queue.
                 message.ScheduleRetry(timeProvider.GetUtcNow(), exception, exception is JsonException or InvalidDataException);
                 logger.LogError(exception, "Outbox message {MessageId} to {RoutingKey} failed; parked: {Parked}.",
                     message.MessageId, message.RoutingKey, message.DeadLetteredAtUtc is not null);
             }
             finally { Activity.Current = previousActivity; }
 
-            // Persist each outcome before the next message. A crash can repeat its stable MessageId.
+            // Save after each delivery. A crash before this save can publish the same MessageId again.
             await dbContext.SaveChangesAsync(cancellationToken);
         }
         if (published > 0)

@@ -2,6 +2,7 @@ using GnaService.Domain.Entities;
 using Microsoft.EntityFrameworkCore;
 using Shared.Infrastructure.Persistence.Outbox;
 using Shared.Domain.Notifications;
+using Shared.Infrastructure.Persistence;
 
 namespace GnaService.Infrastructure.Persistence;
 
@@ -15,6 +16,7 @@ public sealed class GnaNotificationDbContext(
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.AddOutbox();
+        modelBuilder.AddDeletedSessions();
         modelBuilder.Entity<PushSubscription>(entity =>
         {
             entity.ToTable("push_subscriptions");

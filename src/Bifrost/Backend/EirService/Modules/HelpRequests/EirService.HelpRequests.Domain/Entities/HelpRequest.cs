@@ -65,8 +65,8 @@ public sealed class HelpRequest : AggregateRoot<Guid>
         !messages.Any(message => message.MessageType == HelpRequestMessageType.TeacherAnswer) &&
         !HasFollowUpAfterFaqAnswer();
 
-    // A delayed generalization answers the original question, not a reopened follow-up.
-    // Rejecting a FAQ alone still leaves the original question awaiting help.
+    // A delayed FAQ must not answer an older question after the student has asked a follow-up.
+    // Rejecting the FAQ without a follow-up still leaves that original question waiting for help.
     private bool HasFollowUpAfterFaqAnswer() => messages.Any(answer =>
         answer.MessageType == HelpRequestMessageType.FaqAnswer && messages.Any(followUp =>
             followUp.MessageType == HelpRequestMessageType.FollowUpQuestion &&
@@ -190,7 +190,7 @@ public sealed class HelpRequest : AggregateRoot<Guid>
         Status = HelpRequestStatus.Pending;
         FaqAnswerId = null;
         AssignedTeacherId = null;
-        Changed("FaqRejected", now); // QueuedAt is deliberately preserved.
+        Changed("FaqRejected", now); // Keep the student's original place in the queue.
     }
 
     private void RequireFaqConfirmation(string studentId) => Require(

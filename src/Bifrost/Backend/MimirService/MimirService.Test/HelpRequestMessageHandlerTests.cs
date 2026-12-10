@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Logging.Abstractions;
 using MimirService.Application.Repositories;
 using MimirService.Application.Services.Generalizations;
@@ -106,6 +107,56 @@ public sealed class HelpRequestMessageHandlerTests
             generalization.Question), candidate);
     }
 
+    [Fact]
+    public async Task DeletedSessionIsIgnoredBeforeCallingTheLlm()
+    {
+        var repository = new FakeRepository { SessionDeleted = true };
+        var decider = new RecordingDecider();
+        await Handler(repository, decider).HandleAsync(Message(), default);
+        Assert.Empty(repository.Added);
+        Assert.Equal(0, decider.Calls);
+    }
+
+    [Fact]
+    public async Task SessionDeletedDuringTheLlmCallIsLoggedWithoutStoringTheRequest()
+    {
+        var repository = new FakeRepository();
+        var logger = new RecordingLogger();
+        var decider = new RecordingDecider { OnDecision = () => repository.SessionDeleted = true };
+        var handler = new HelpRequestMessageHandler(logger, repository, decider, TimeProvider.System);
+        var message = Message();
+
+        await handler.HandleAsync(message, default);
+
+        Assert.Equal(1, decider.Calls);
+        Assert.Empty(repository.Added);
+        var ignored = Assert.Single(logger.Entries, entry => entry.Level == LogLevel.Debug);
+        Assert.Contains("was deleted", ignored.Message);
+        Assert.Contains(message.Payload.SessionId.ToString(), ignored.Message);
+        Assert.DoesNotContain(logger.Entries, entry => entry.Message.Contains("Mimir stored"));
+    }
+
+    [Fact]
+    public async Task RequestStoredDuringTheLlmCallIsLoggedAsADuplicate()
+    {
+        var repository = new FakeRepository();
+        var logger = new RecordingLogger();
+        var message = Message();
+        var request = HelpRequest.Create(message.Payload.HelpRequestId, message.Payload.SessionId,
+            message.Payload.Generation, message.Payload.Message);
+        var decider = new RecordingDecider { OnDecision = () => repository.Added.Add((request, null, null)) };
+        var handler = new HelpRequestMessageHandler(logger, repository, decider, TimeProvider.System);
+
+        await handler.HandleAsync(message, default);
+
+        Assert.Equal(1, decider.Calls);
+        Assert.Single(repository.Added);
+        var ignored = Assert.Single(logger.Entries, entry => entry.Level == LogLevel.Debug);
+        Assert.Contains("duplicate help request", ignored.Message);
+        Assert.Contains(message.Payload.HelpRequestId.ToString(), ignored.Message);
+        Assert.DoesNotContain(logger.Entries, entry => entry.Message.Contains("Mimir stored"));
+    }
+
     private static HelpRequestMessageHandler Handler(FakeRepository repository) =>
         Handler(repository, new PlaceholderGeneralizationDecider());
 
@@ -120,6 +171,9 @@ public sealed class HelpRequestMessageHandlerTests
     private sealed class FakeRepository : IHelpRequestRepository
     {
         public List<(HelpRequest Request, Generalization? Generalization, OutgoingMessage? Reply)> Added { get; } = [];
+        public bool SessionDeleted { get; set; }
+        public Task<bool> IsSessionDeletedAsync(Guid sessionId, CancellationToken cancellationToken) => Task.FromResult(SessionDeleted);
+
         public Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken) =>
             Task.FromResult(Added.Any(added => added.Request.Id == id));
         public Task<IReadOnlyList<HelpRequest>> GetWaitingAsync(Guid sessionId, int generation, CancellationToken cancellationToken) =>
@@ -141,12 +195,13 @@ public sealed class HelpRequestMessageHandlerTests
         public Task<Generalization?> GetGeneralizationAsync(Guid id, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
         public Task SaveChangesAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<bool> TryAddAsync(HelpRequest request, Generalization? generalization, OutgoingMessage? reply,
+        public Task<AddHelpRequestResult> TryAddAsync(HelpRequest request, Generalization? generalization, OutgoingMessage? reply,
             CancellationToken cancellationToken)
         {
-            if (Added.Any(added => added.Request.Id == request.Id)) return Task.FromResult(false);
+            if (SessionDeleted) return Task.FromResult(AddHelpRequestResult.SessionDeleted);
+            if (Added.Any(added => added.Request.Id == request.Id)) return Task.FromResult(AddHelpRequestResult.AlreadyExists);
             Added.Add((request, generalization, reply));
-            return Task.FromResult(true);
+            return Task.FromResult(AddHelpRequestResult.Added);
         }
         public Task<(int Requests, int Generalizations)> DeleteSessionDataAsync(Guid sessionId, int? beforeGeneration,
             CancellationToken cancellationToken) => throw new NotSupportedException();
@@ -154,13 +209,26 @@ public sealed class HelpRequestMessageHandlerTests
 
     private sealed class RecordingDecider : IGeneralizationDecider
     {
+        public int Calls { get; private set; }
+        public Action? OnDecision { get; init; }
         public IReadOnlyList<GeneralizationCandidate> Candidates { get; private set; } = [];
 
         public Task<GeneralizationDecision> DecideAsync(string newQuestion,
             IReadOnlyList<GeneralizationCandidate> candidates, CancellationToken cancellationToken)
         {
+            Calls++;
             Candidates = candidates;
+            OnDecision?.Invoke();
             return Task.FromResult(GeneralizationDecision.Standalone);
         }
+    }
+
+    private sealed class RecordingLogger : ILogger<HelpRequestMessageHandler>
+    {
+        public List<(LogLevel Level, string Message)> Entries { get; } = [];
+        public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+        public bool IsEnabled(LogLevel logLevel) => true;
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+            Func<TState, Exception?, string> formatter) => Entries.Add((logLevel, formatter(state, exception)));
     }
 }

@@ -52,8 +52,7 @@ public sealed partial class CommandBusTests
             item => Assert.Equal(newcomer.StudentId, item.Message.UserId));
         foreach (var existingSource in existingSources)
             Assert.Equal(originalSources[existingSource.Id], JsonSerializer.Serialize(existingSource.ToResult()));
-        Assert.DoesNotContain(_requests.Outgoing, item => item.Payload is HelpRequestUpdatedIntegrationEvent update &&
-            existingSources.Any(request => request.StudentId == update.StudentId));
+        Assert.DoesNotContain(_requests.Outgoing, item => item.Payload is HelpRequestCreatedMessage);
         Assert.Equal(HelpRequestStatus.CompletedByFaq, first.Status);
         Assert.Single(_requests.Saved, request => request.IsFaq);
         var outgoingCount = _requests.Outgoing.Count;
@@ -94,8 +93,7 @@ public sealed partial class CommandBusTests
             Assert.Equal(originalSources[existingSource.Id], JsonSerializer.Serialize(existingSource.ToResult()));
         var notice = Assert.Single(_requests.Notifications, item => item.Message.EventType == NotificationEventType.FaqAnswered);
         Assert.Equal(newcomer.StudentId, notice.Message.UserId);
-        Assert.DoesNotContain(_requests.Outgoing, item => item.Payload is HelpRequestUpdatedIntegrationEvent update &&
-            existingSources.Any(request => request.StudentId == update.StudentId));
+        Assert.DoesNotContain(_requests.Outgoing, item => item.Payload is HelpRequestCreatedMessage);
     }
 
     [Fact]

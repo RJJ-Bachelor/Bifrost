@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using MimirService.Domain.Entities;
 using Shared.Infrastructure.Persistence.Outbox;
+using Shared.Infrastructure.Persistence;
 
 namespace MimirService.Infrastructure.Persistence;
 
@@ -14,6 +15,7 @@ public sealed class MimirRequestDbContext(
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.AddOutbox();
+        modelBuilder.AddDeletedSessions();
         modelBuilder.Entity<HelpRequest>(entity =>
         {
             entity.ToTable("requests");

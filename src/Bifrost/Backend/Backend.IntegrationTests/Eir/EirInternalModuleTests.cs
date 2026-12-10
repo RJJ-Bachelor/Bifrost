@@ -6,6 +6,7 @@ using EirService.Contracts.KnowledgeBase.RecordFaqAnswer;
 using EirService.Contracts.Messaging;
 using EirService.Contracts.Participants.GetSessionParticipantIds;
 using EirService.Contracts.Sessions.GetHelpRequestSession;
+using EirService.Contracts.Sessions.GetSessionGenerations;
 using EirService.HelpRequests.Application.Features.Internal.GetFaqAnswerRecipients;
 using EirService.HelpRequests.Application.Features.Internal.HelpRequestChanged;
 using EirService.HelpRequests.Application.Repositories;
@@ -288,7 +289,7 @@ public sealed class EirInternalModuleTests
             await new SessionDeletedIntegrationEventUpgradeHandler(scopeFactory)
                 .HandleAsync(new(domainEvent, outgoing.Add), default);
         }
-        var localMessage = Assert.Single(outgoing, message => message.ExchangeName == InternalMessageRoutes.Exchange);
+        var localMessage = Assert.Single(outgoing, message => message.RoutingKey == EirModuleRoutes.SessionUpdated);
         Assert.Equal(EirModuleRoutes.SessionUpdated, localMessage.RoutingKey);
         var externalMessage = Assert.Single(outgoing, message => message.RoutingKey == MessageRoutes.SessionUpdated);
         Assert.NotEqual(localMessage.Id, externalMessage.Id);
@@ -297,7 +298,10 @@ public sealed class EirInternalModuleTests
         await using (var scope = fixture.Services.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<EirSessionDbContext>();
-            db.Outbox.AddRange(outgoing.Select(message => OutboxMessage.Create(message, Now)));
+            // This component fixture covers the lifecycle receiver. PostgreSQL session tests
+            // exercise the additional Participants and KnowledgeBase cleanup commands.
+            db.Outbox.AddRange(outgoing.Where(message => message.RoutingKey != EirModuleRoutes.DeleteSessionFaqs &&
+                message.RoutingKey != EirModuleRoutes.DeleteSessionParticipants).Select(message => OutboxMessage.Create(message, Now)));
             await db.SaveChangesAsync();
         }
 
@@ -310,7 +314,7 @@ public sealed class EirInternalModuleTests
         // The separately retained integration event is still available for Mimir's RabbitMQ consumer.
         await using var verification = fixture.Services.CreateAsyncScope();
         var rows = await verification.ServiceProvider.GetRequiredService<EirSessionDbContext>().Outbox.AsNoTracking().ToArrayAsync();
-        Assert.NotNull(Assert.Single(rows, row => row.ExchangeName == InternalMessageRoutes.Exchange).PublishedAtUtc);
+        Assert.NotNull(Assert.Single(rows, row => row.RoutingKey == EirModuleRoutes.SessionUpdated).PublishedAtUtc);
         Assert.Null(Assert.Single(rows, row => row.RoutingKey == MessageRoutes.SessionUpdated).PublishedAtUtc);
     }
 
@@ -353,6 +357,8 @@ public sealed class EirInternalModuleTests
                 services.AddScoped<ISessionRepository, SessionRepository>();
                 services.AddScoped<ICommandHandler<GetHelpRequestSessionQuery, HelpRequestSession?>>(_ =>
                     new SessionQuery(fixture.SessionId, fixture.State));
+                services.AddScoped<ICommandHandler<GetSessionGenerationsQuery, IReadOnlyDictionary<Guid, int>>>(_ =>
+                    new SessionGenerationsQuery(fixture.SessionId, fixture.State));
                 services.AddScoped<ICommandHandler<GetSessionParticipantIdsQuery, string[]>, ParticipantQuery>();
                 services.AddScoped<ICommandHandler<GetFaqAnswerRecipientsQuery, IReadOnlyList<FaqAnswerRecipient>>, GetFaqAnswerRecipientsQueryHandler>();
                 services.AddScoped<ICommandHandler<RecordFaqAnswerCommand>, RecordFaqAnswerCommandHandler>();
@@ -458,6 +464,14 @@ public sealed class EirInternalModuleTests
     {
         public Task<HelpRequestSession?> ExecuteAsync(GetHelpRequestSessionQuery command, CancellationToken ct) =>
             Task.FromResult(command.SessionId == sessionId ? new HelpRequestSession(sessionId, state.Generation, ["teacher"]) : null);
+    }
+
+    private sealed class SessionGenerationsQuery(Guid sessionId, ModuleState state)
+        : ICommandHandler<GetSessionGenerationsQuery, IReadOnlyDictionary<Guid, int>>
+    {
+        public Task<IReadOnlyDictionary<Guid, int>> ExecuteAsync(GetSessionGenerationsQuery command, CancellationToken ct) =>
+            Task.FromResult<IReadOnlyDictionary<Guid, int>>(command.SessionIds.Contains(sessionId)
+                ? new Dictionary<Guid, int> { [sessionId] = state.Generation } : new Dictionary<Guid, int>());
     }
 
     private sealed class ParticipantQuery : ICommandHandler<GetSessionParticipantIdsQuery, string[]>

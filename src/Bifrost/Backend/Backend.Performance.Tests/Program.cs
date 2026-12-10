@@ -119,7 +119,7 @@ try
             ProcessorCount = Environment.ProcessorCount, GeneratorHost = Environment.MachineName,
             RequirementScope = "K1: registration HTTP <=1s; K2: first request per fresh queue to a teacher notification <=10s; K3: teacher answer HTTP send to the requesting student's HelpRequestAnswered notification <=10s. No polling or student reloads are measured.",
             ServerConnectionRegistry = "No public inspection endpoint exists; client closure verified, server cleanup needs exported telemetry",
-            TestDataCleanupScope = "Session DELETE/detail/list verified. Existing backend deletion handlers leave help requests/messages/participants/FAQ data; full database cleanup is not implemented in the public flow. Use an isolated disposable test dataset."
+            TestDataCleanupScope = "Session DELETE/detail/list verified. Related session data is cleaned asynchronously across Eir, Gna and Mimir; this run does not verify database cleanup."
         });
         Console.WriteLine($"Report: {Path.Combine(directory, "report.html")}");
     }

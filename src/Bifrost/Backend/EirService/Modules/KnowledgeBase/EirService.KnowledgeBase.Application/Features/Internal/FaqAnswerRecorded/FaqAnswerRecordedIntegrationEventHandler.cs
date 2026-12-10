@@ -18,7 +18,7 @@ public sealed class FaqAnswerRecordedIntegrationEventHandler(IServiceScopeFactor
     public async Task HandleAsync(DomainEventNotification<FaqAnswerRecordedDomainEvent> notification, CancellationToken cancellationToken)
     {
         var faq = notification.DomainEvent.Faq;
-        // Stage notifications with the canonical answer; the outbox publishes only after both commit.
+        // Save these notifications with the FAQ answer. The outbox publishes them after the save commits.
         await using var scope = scopeFactory.CreateAsyncScope();
         var sessions = scope.ServiceProvider.GetRequiredService<ICommandHandler<GetHelpRequestSessionQuery, HelpRequestSession?>>();
         var session = await sessions.ExecuteAsync(new GetHelpRequestSessionQuery(faq.SessionId), cancellationToken);
@@ -31,7 +31,7 @@ public sealed class FaqAnswerRecordedIntegrationEventHandler(IServiceScopeFactor
                 EventType: NotificationEventType.SessionChanged,
                 DeliveryType: NotificationDeliveryType.RealtimeOnly), priority: 0);
 
-        // An answer from an archived generation refreshes the archive without prompting an old confirmation.
+        // An archived answer only refreshes the archive; students should not be asked to confirm it now.
         if (session.Generation != faq.Generation) return;
         var recipients = scope.ServiceProvider.GetRequiredService<ICommandHandler<GetFaqAnswerRecipientsQuery, IReadOnlyList<FaqAnswerRecipient>>>();
         var students = await recipients.ExecuteAsync(new GetFaqAnswerRecipientsQuery(faq.Id, faq.SessionId, faq.Generation), cancellationToken);

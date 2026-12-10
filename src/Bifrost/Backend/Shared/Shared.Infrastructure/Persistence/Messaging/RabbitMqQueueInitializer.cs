@@ -5,8 +5,8 @@ using RabbitMQ.Client;
 
 namespace Shared.Infrastructure.Persistence.Messaging;
 
-// Prepare a durable destination while its message handler is still being developed.
-// Messages remain in RabbitMQ until a consumer is added; none are acknowledged here.
+// Bind queues before the subscribers start, so early messages have a durable destination.
+// This service declares the queue; the subscriber receives and acknowledges its messages.
 internal sealed class RabbitMqQueueInitializer(
     IConfiguration configuration, ILogger<RabbitMqQueueInitializer> logger,
     string queueName, string exchangeName, string routingKey) : IHostedService
