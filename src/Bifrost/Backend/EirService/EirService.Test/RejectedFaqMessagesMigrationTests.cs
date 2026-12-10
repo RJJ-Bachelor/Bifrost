@@ -130,7 +130,8 @@ public sealed partial class SessionIntegrationTests
         Assert.All(await db.Messages.AsNoTracking().ToArrayAsync(), message => Assert.False(message.IsRejected));
 
         await db.GetService<IMigrator>().MigrateAsync("20261022200000_KeepPhysicalHelpRequestsInQueue");
-        await db.Database.MigrateAsync();
+        // Inspect the rejection backfill while its historical request.updated evidence is still retained.
+        await db.GetService<IMigrator>().MigrateAsync("20261116120000_UnifyMessageDelivery");
         db.ChangeTracker.Clear();
 
         var requestsAfter = await db.Requests.AsNoTracking().Include(request => request.Messages)
@@ -174,5 +175,6 @@ public sealed partial class SessionIntegrationTests
             Assert.Equal(update.PublishedAtUtc, outboxAfter[update.Id].PublishedAtUtc);
         }
         Assert.False(db.Database.HasPendingModelChanges());
+        await db.Database.MigrateAsync();
     }
 }

@@ -474,7 +474,7 @@ public sealed partial class SessionIntegrationTests : IAsyncLifetime
     }
 
     [PostgresFact]
-    public async Task OutboxRetriesFailureAndPublishesBothContracts()
+    public async Task OutboxRetriesFailureAndPublishesGeneralizationInputAndNotifications()
     {
         var session = await CreateAsync();
         await JoinAsync(session.Code);
@@ -485,7 +485,7 @@ public sealed partial class SessionIntegrationTests : IAsyncLifetime
         bus.Fail = true;
         await dispatcher.PublishPendingAsync(CancellationToken.None);
         await using (var scope = app.Services.CreateAsyncScope())
-            Assert.Equal(4, await scope.ServiceProvider.GetRequiredService<EirRequestDbContext>().Outbox.CountAsync(message => message.PublishedAtUtc == null));
+            Assert.Equal(3, await scope.ServiceProvider.GetRequiredService<EirRequestDbContext>().Outbox.CountAsync(message => message.PublishedAtUtc == null));
         bus.Fail = false;
         await dispatcher.PublishPendingAsync(CancellationToken.None);
         Assert.Contains(bus.Messages, message => message.RoutingKey == MessageRoutes.HelpRequestCreated);
@@ -494,7 +494,7 @@ public sealed partial class SessionIntegrationTests : IAsyncLifetime
         Assert.Equal(session.Id, help.GetProperty("sessionId").GetGuid());
         Assert.Equal(1, help.GetProperty("generation").GetInt32());
         await dispatcher.PublishPendingAsync(CancellationToken.None);
-        Assert.Equal(4, bus.Messages.Count);
+        Assert.Equal(3, bus.Messages.Count);
     }
 
     [PostgresFact]
@@ -1067,7 +1067,8 @@ public sealed partial class SessionIntegrationTests : IAsyncLifetime
         Assert.Equal(HelpRequestStatus.Pending, saved.Status);
         Assert.Equal(new[] { 1, 2, 3 }, saved.Messages.OrderBy(message => message.SequenceNumber).Select(message => message.SequenceNumber));
         Assert.Equal(HelpRequestMessageType.FollowUpQuestion, saved.Messages.Single(message => message.SequenceNumber == 3).MessageType);
-        Assert.Contains(await db.Outbox.ToArrayAsync(), message => message.RoutingKey == MessageRoutes.HelpRequestAnswered);
+        Assert.False(await db.Outbox.AnyAsync(message => message.RoutingKey == MessageRoutes.HelpRequestUpdated ||
+            message.RoutingKey == MessageRoutes.HelpRequestAnswered));
         Assert.Empty(bus.Messages);
 
         using var takeAgain = await teacher.PostAsync($"/api/teachers/sessions/{session.Id}/queue/take-next", null);
@@ -1126,7 +1127,7 @@ public sealed partial class SessionIntegrationTests : IAsyncLifetime
         await using var scope = app.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<EirRequestDbContext>();
         Assert.Equal(1, await db.Requests.CountAsync(request => request.SessionId == session.Id));
-        Assert.Equal(4, await db.Outbox.CountAsync()); // Two integration events, one broadcast and the teacher's personal notice.
+        Assert.Equal(3, await db.Outbox.CountAsync()); // Mimir input, one broadcast and the teacher's personal notice.
         Assert.Equal(2, (await ReadNotificationsAsync(null)).Length);
     }
 

@@ -16,7 +16,7 @@ public sealed class CreateSessionCommandHandler(
         cancellationToken.ThrowIfCancellationRequested();
 
         var now = timeProvider.GetUtcNow();
-        // A unique index arbitrates collisions, including concurrent creators.
+        // The unique index rejects duplicate codes even when two sessions are created at once.
         for (var attempt = 0; attempt < 5; attempt++)
         {
             var studentCode = SessionCode.Generate();

@@ -146,7 +146,7 @@ public sealed class NotificationPipelineTests : IAsyncLifetime
     }
 
     [Fact]
-    public async Task BrokenOutboxPayloadDoesNotBlockValidDeliveryAndCanBeRepaired()
+    public async Task BrokenOutboxPayloadIsParkedWithoutBlockingValidDeliveryAndCanBeRequeuedAfterRepair()
     {
         var broken = Incoming();
         var valid = Incoming();
@@ -168,7 +168,12 @@ public sealed class NotificationPipelineTests : IAsyncLifetime
             var failed = await db.Outbox.SingleAsync(row => row.MessageId == broken.Id);
             Assert.Null(failed.PublishedAtUtc);
             Assert.NotNull(failed.LastAttemptAtUtc);
+            Assert.NotNull(failed.DeadLetteredAtUtc);
+            Assert.Null(failed.NextAttemptAtUtc);
+            Assert.Equal(1, failed.FailureCount);
             await db.Outbox.Where(row => row.MessageId == broken.Id).ExecuteUpdateAsync(setters => setters.SetProperty(row => row.Payload, original));
+            failed.Requeue();
+            await db.SaveChangesAsync();
         }
         await dispatcher.DispatchPendingAsync(default);
         Assert.Equal(broken.Id, push.Messages.Last().NotificationId);

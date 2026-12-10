@@ -22,8 +22,7 @@ try
 
     SeedData.EnsureDatabase(app);
 
-    // this seeding is only for the template to bootstrap the DB and users.
-    // in production you will likely want a different approach.
+    // /seed creates the local demo users and exits. Development startup also seeds them below.
     if (args.Contains("/seed"))
     {
         Log.Information("Seeding database...");

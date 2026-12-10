@@ -86,7 +86,8 @@ public sealed class RegisterGeneralizationMessageHandler(
         else if (existing.IncludeSources(ids))
             await unitOfWork.SaveChangesAsync(cancellationToken);
 
-        // A failed HelpRequests commit leaves this delivery unacknowledged. Redelivery resumes here.
+        // KnowledgeBase is saved first. If HelpRequests fails, the message is delivered again;
+        // the existing FAQ above lets that attempt continue without creating a duplicate.
         var applied = await helpRequests.ExecuteAsync(new ApplyGeneralizationCommand(
             payload.GeneralizationId, payload.SessionId, current, existing?.Question ?? question, ids,
             existing?.Answer is { } answer ? new RecordedGeneralizationAnswer(answer, existing.AnsweredByTeacherId!) : null), cancellationToken);

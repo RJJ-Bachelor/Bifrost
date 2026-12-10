@@ -1,4 +1,4 @@
-// Push only: requests, including authenticated API responses, stay on the network.
+// No fetch handler is registered, so this worker does not cache authenticated API responses.
 self.addEventListener('install', event => event.waitUntil(self.skipWaiting()));
 self.addEventListener('activate', event => event.waitUntil(self.clients.claim()));
 
@@ -7,7 +7,7 @@ self.addEventListener('push', event => {
   try {
     notification = event.data?.json()?.notification;
   } catch {
-    // A malformed payload must still produce a visible notification.
+    // Show the fallback notification when the payload cannot be read.
   }
 
   const text = value => typeof value === 'string' && value.trim() ? value : undefined;
@@ -36,8 +36,8 @@ self.addEventListener('notificationclick', event => {
       }
     }
 
-    // The payload has no recipient role. Open the app without guessing an identity
-    // or following any URL supplied in notification data.
+    // Open the debug client's home page rather than choosing an identity
+    // or following a URL from notification data.
     await self.clients.openWindow(new URL('/', scope).href);
   })());
 });

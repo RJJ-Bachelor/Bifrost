@@ -125,7 +125,7 @@ public sealed partial class NotificationPersistenceTests
     }
 
     [GnaPostgresFact]
-    public async Task MalformedPayloadRemainsPendingWhileOtherDeliveriesProgressAndCanBeRetried()
+    public async Task MalformedPayloadIsParkedWhileOtherDeliveriesProgressAndRequiresExplicitRequeue()
     {
         var broken = new NotificationDeliveryRequestedMessage(Guid.NewGuid(), "student", "Retry after repair", DateTimeOffset.UtcNow);
         var valid = new NotificationDeliveryRequestedMessage(Guid.NewGuid(), "student", "Unaffected", DateTimeOffset.UtcNow);
@@ -149,9 +149,22 @@ public sealed partial class NotificationPersistenceTests
             var failed = await db.Outbox.SingleAsync(message => message.MessageId == broken.NotificationId);
             Assert.Null(failed.PublishedAtUtc);
             Assert.NotNull(failed.LastAttemptAtUtc);
+            Assert.NotNull(failed.DeadLetteredAtUtc);
+            Assert.Null(failed.NextAttemptAtUtc);
+            Assert.Equal(1, failed.FailureCount);
+            Assert.NotNull(failed.LastError);
             Assert.NotNull((await db.Outbox.SingleAsync(message => message.MessageId == valid.NotificationId)).PublishedAtUtc);
+
+            await worker.DispatchPendingAsync(default);
+            Assert.Single(realtime.Messages);
+            db.ChangeTracker.Clear();
+            failed = await db.Outbox.SingleAsync(message => message.MessageId == broken.NotificationId);
+            Assert.Equal(1, failed.FailureCount);
+
             var repaired = JsonSerializer.Serialize(broken, new JsonSerializerOptions(JsonSerializerDefaults.Web));
             await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE outbox SET \"Payload\" = {repaired} WHERE \"MessageId\" = {broken.NotificationId}");
+            failed.Requeue();
+            await db.SaveChangesAsync();
         }
 
         await worker.DispatchPendingAsync(default);
@@ -160,7 +173,108 @@ public sealed partial class NotificationPersistenceTests
         Assert.Equal(broken.NotificationId, realtime.Messages[1].NotificationId);
         await using var check = app.Services.CreateAsyncScope();
         Assert.All(await check.ServiceProvider.GetRequiredService<GnaNotificationDbContext>().Outbox.ToArrayAsync(),
-            message => Assert.NotNull(message.PublishedAtUtc));
+            message =>
+            {
+                Assert.NotNull(message.PublishedAtUtc);
+                Assert.Null(message.DeadLetteredAtUtc);
+                Assert.Null(message.NextAttemptAtUtc);
+                Assert.Null(message.LastError);
+            });
+    }
+
+    [GnaPostgresFact]
+    public async Task MissingDeliveryDataIsParkedWithoutStartingAnyTransport()
+    {
+        var delivery = new NotificationDeliveryRequestedMessage(Guid.NewGuid(), "student", "Answer", DateTimeOffset.UtcNow);
+        var missingFields = delivery with { NotificationId = Guid.NewGuid() };
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<GnaNotificationDbContext>();
+            db.Outbox.AddRange(StageDelivery(delivery), StageDelivery(missingFields));
+            await db.SaveChangesAsync();
+            await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE outbox SET \"Payload\" = 'null' WHERE \"MessageId\" = {delivery.NotificationId}");
+            await db.Database.ExecuteSqlInterpolatedAsync($"UPDATE outbox SET \"Payload\" = '{{}}' WHERE \"MessageId\" = {missingFields.NotificationId}");
+        }
+        var realtime = new RecordingDeliverySender(true);
+        var push = new RecordingDeliverySender(true);
+        await using var services = BuildDeliveryWorkerServices(realtime, push);
+        using var worker = ActivatorUtilities.CreateInstance<NotificationOutboxDispatcher>(services);
+
+        await worker.DispatchPendingAsync(default);
+        await worker.DispatchPendingAsync(default);
+
+        Assert.Empty(realtime.Messages);
+        Assert.Empty(push.Messages);
+        await using var check = app.Services.CreateAsyncScope();
+        var failures = await check.ServiceProvider.GetRequiredService<GnaNotificationDbContext>().Outbox.ToArrayAsync();
+        Assert.Equal(2, failures.Length);
+        Assert.All(failures, failed =>
+        {
+            Assert.Null(failed.PublishedAtUtc);
+            Assert.NotNull(failed.DeadLetteredAtUtc);
+            Assert.Null(failed.NextAttemptAtUtc);
+            Assert.Equal(1, failed.FailureCount);
+        });
+    }
+
+    [GnaPostgresFact]
+    public async Task TransientDeliveryFailureWaitsForIncreasingBackoffAndCompletesAfterRecovery()
+    {
+        var clock = new DeliveryTimeProvider(new DateTimeOffset(2026, 12, 10, 12, 0, 0, TimeSpan.Zero));
+        var delivery = new NotificationDeliveryRequestedMessage(Guid.NewGuid(), "student", "Answer", clock.GetUtcNow());
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            var db = scope.ServiceProvider.GetRequiredService<GnaNotificationDbContext>();
+            db.Outbox.Add(StageDelivery(delivery));
+            await db.SaveChangesAsync();
+        }
+        var realtime = new RecoverableDeliverySender();
+        var push = new RecordingDeliverySender(false);
+        await using var services = BuildDeliveryWorkerServices(realtime, push, clock);
+        using var worker = ActivatorUtilities.CreateInstance<NotificationOutboxDispatcher>(services);
+
+        await worker.DispatchPendingAsync(default);
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            var failed = await scope.ServiceProvider.GetRequiredService<GnaNotificationDbContext>().Outbox.SingleAsync();
+            Assert.Null(failed.PublishedAtUtc);
+            Assert.Null(failed.DeadLetteredAtUtc);
+            Assert.Equal(1, failed.FailureCount);
+            Assert.Equal(clock.GetUtcNow().AddSeconds(1), failed.NextAttemptAtUtc);
+            Assert.NotNull(failed.LastError);
+        }
+
+        await worker.DispatchPendingAsync(default);
+        clock.Advance(TimeSpan.FromMilliseconds(999));
+        await worker.DispatchPendingAsync(default);
+        Assert.Equal(1, realtime.Calls);
+
+        clock.Advance(TimeSpan.FromMilliseconds(1));
+        await worker.DispatchPendingAsync(default);
+        Assert.Equal(2, realtime.Calls);
+        await using (var scope = app.Services.CreateAsyncScope())
+        {
+            var failed = await scope.ServiceProvider.GetRequiredService<GnaNotificationDbContext>().Outbox.SingleAsync();
+            Assert.Equal(2, failed.FailureCount);
+            Assert.Equal(clock.GetUtcNow().AddSeconds(2), failed.NextAttemptAtUtc);
+        }
+
+        realtime.Available = true;
+        clock.Advance(TimeSpan.FromMilliseconds(1999));
+        await worker.DispatchPendingAsync(default);
+        Assert.Equal(2, realtime.Calls);
+        clock.Advance(TimeSpan.FromMilliseconds(1));
+        await worker.DispatchPendingAsync(default);
+        await worker.DispatchPendingAsync(default);
+
+        Assert.Equal(3, realtime.Calls);
+        Assert.Equal(2, push.Messages.Count);
+        await using var check = app.Services.CreateAsyncScope();
+        var completed = await check.ServiceProvider.GetRequiredService<GnaNotificationDbContext>().Outbox.SingleAsync();
+        Assert.Equal(clock.GetUtcNow(), completed.PublishedAtUtc);
+        Assert.Null(completed.NextAttemptAtUtc);
+        Assert.Null(completed.LastError);
+        Assert.Null(completed.DeadLetteredAtUtc);
     }
 
     [GnaPostgresFact]
@@ -214,11 +328,12 @@ public sealed partial class NotificationPersistenceTests
         Assert.Null(pending.LastAttemptAtUtc);
     }
 
-    private ServiceProvider BuildDeliveryWorkerServices(IRealtimeNotificationSender realtime, IPushNotificationSender push)
+    private ServiceProvider BuildDeliveryWorkerServices(IRealtimeNotificationSender realtime, IPushNotificationSender push,
+        TimeProvider? clock = null)
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddSingleton(TimeProvider.System);
+        services.AddSingleton(clock ?? TimeProvider.System);
         services.AddDbContext<GnaNotificationDbContext>(options => options.UseNpgsql(connectionString));
         services.AddSingleton(realtime);
         services.AddSingleton(push);
@@ -252,5 +367,28 @@ public sealed partial class NotificationPersistenceTests
             stopping.Cancel();
             return Task.FromCanceled<bool>(cancellationToken);
         }
+    }
+
+    private sealed class RecoverableDeliverySender : IRealtimeNotificationSender
+    {
+        public bool Available { get; set; }
+        public int Calls { get; private set; }
+
+        public Task<bool> TrySendAsync(NotificationDeliveryRequestedMessage notification, CancellationToken cancellationToken)
+        {
+            Calls++;
+            return Available
+                ? Task.FromResult(true)
+                : Task.FromException<bool>(new IOException("SignalR is temporarily unavailable."));
+        }
+    }
+
+    private sealed class DeliveryTimeProvider(DateTimeOffset now) : TimeProvider
+    {
+        private DateTimeOffset current = now;
+
+        public override DateTimeOffset GetUtcNow() => current;
+
+        public void Advance(TimeSpan duration) => current += duration;
     }
 }

@@ -349,25 +349,22 @@ public sealed partial class OutboxIntegrationTests : IAsyncLifetime
     }
 
     [OutboxBrokerFact]
-    public async Task PreparedQueuesKeepHelpRequestEventsAndIncomingNotificationsUntilConsumersConnect()
+    public async Task PreparedQueuesKeepNotificationsAndSessionRefreshesUntilConsumersConnect()
     {
         await using var eir = BuildServices("eir", realBroker: true);
         await using var gna = BuildServices("gna", realBroker: true);
-        await using var mimir = BuildServices("mimir", realBroker: true);
         var requestId = Guid.NewGuid();
         var sessionId = Guid.NewGuid();
-        var updated = new HelpRequestUpdatedIntegrationEvent(Guid.NewGuid(), requestId, sessionId, 2,
-            "student", "Answered", "CompletedByDigital", "Digital", "teacher", DateTimeOffset.UtcNow, DateTimeOffset.UtcNow);
-        var answered = new HelpRequestAnsweredMessage(requestId, sessionId, 2, "Question", "Answer");
         var notificationId = Guid.NewGuid();
         var notification = new NotificationCreatedMessage("student", "Answer available", sessionId, 2, requestId);
+        var refresh = new SessionChangedMessage(["student"], sessionId, 2, "Answered");
         await using (var scope = eir.CreateAsyncScope())
         {
             var db = scope.ServiceProvider.GetRequiredService<EirRequestDbContext>();
             await db.Database.MigrateAtStartupAsync();
             db.Outbox.AddRange(
-                OutboxMessage.Create(new(updated.EventId, updated, MessageRoutes.Requests, MessageRoutes.HelpRequestUpdated), DateTimeOffset.UtcNow),
-                OutboxMessage.Create(new(Guid.NewGuid(), answered, MessageRoutes.Requests, MessageRoutes.HelpRequestAnswered), DateTimeOffset.UtcNow));
+                OutboxMessage.Create(new(notificationId, notification, MessageRoutes.Notifications, MessageRoutes.NotificationCreated), DateTimeOffset.UtcNow),
+                OutboxMessage.Create(new(Guid.NewGuid(), refresh, MessageRoutes.Notifications, MessageRoutes.SessionChanged), DateTimeOffset.UtcNow));
             await db.SaveChangesAsync();
         }
         var dispatcher = ActivatorUtilities.CreateInstance<OutboxDispatcher<EirRequestDbContext>>(eir);
@@ -377,62 +374,53 @@ public sealed partial class OutboxIntegrationTests : IAsyncLifetime
         try
         {
             // Reset these destinations on the isolated test broker before testing missing routes.
-            await channel.QueueDeleteAsync("gna-request-updated");
             await channel.QueueDeleteAsync(MessageRoutes.NotificationCreated);
-            await channel.QueueDeleteAsync("mimir-request-answered");
+            await channel.QueueDeleteAsync(MessageRoutes.SessionChanged);
             // Reproduce the missing-route error; pending events must not be discarded.
             await dispatcher.PublishPendingAsync(CancellationToken.None);
             await using (var scope = eir.CreateAsyncScope())
                 Assert.Equal(2, await scope.ServiceProvider.GetRequiredService<EirRequestDbContext>()
                     .Outbox.CountAsync(message => message.PublishedAtUtc == null));
 
-            foreach (var services in new[] { gna, mimir })
+            foreach (var initializer in gna.GetServices<IHostedService>()
+                .Where(service => service.GetType().Name == "RabbitMqQueueInitializer"))
             {
-                foreach (var initializer in services.GetServices<IHostedService>()
-                    .Where(service => service.GetType().Name == "RabbitMqQueueInitializer"))
-                {
-                    await initializer.StartAsync(CancellationToken.None);
-                    await initializer.StartAsync(CancellationToken.None); // Safe on every service startup.
-                    await initializer.StopAsync(CancellationToken.None);
-                }
+                await initializer.StartAsync(CancellationToken.None);
+                await initializer.StartAsync(CancellationToken.None); // Safe on every service startup.
+                await initializer.StopAsync(CancellationToken.None);
             }
-            // Incoming notifications remain durable before Gna's notification subscriber connects.
-            await gna.GetRequiredService<IMessageBus>().PublishAsync(notificationId, notification,
-                MessageRoutes.Notifications, MessageRoutes.NotificationCreated);
+            // Both active Gna routes retain messages before their subscribers connect.
             await dispatcher.PublishPendingAsync(CancellationToken.None);
             await using (var scope = eir.CreateAsyncScope())
                 Assert.Equal(2, await scope.ServiceProvider.GetRequiredService<EirRequestDbContext>()
                     .Outbox.CountAsync(message => message.PublishedAtUtc != null));
 
-            foreach (var queueName in new[] { "gna-request-updated", MessageRoutes.NotificationCreated, "mimir-request-answered" })
+            foreach (var queueName in new[] { MessageRoutes.NotificationCreated, MessageRoutes.SessionChanged })
             {
                 var queue = await channel.QueueDeclarePassiveAsync(queueName);
                 Assert.Equal(1u, queue.MessageCount);
                 Assert.Equal(0u, queue.ConsumerCount);
             }
-            var storedUpdate = await channel.BasicGetAsync("gna-request-updated", autoAck: false);
-            var storedAnswer = await channel.BasicGetAsync("mimir-request-answered", autoAck: false);
             var storedNotification = await channel.BasicGetAsync(MessageRoutes.NotificationCreated, autoAck: false);
-            Assert.NotNull(storedUpdate);
-            Assert.NotNull(storedAnswer);
+            var storedRefresh = await channel.BasicGetAsync(MessageRoutes.SessionChanged, autoAck: false);
             Assert.NotNull(storedNotification);
+            Assert.NotNull(storedRefresh);
             var options = new JsonSerializerOptions(JsonSerializerDefaults.Web);
-            Assert.Equal(updated, JsonSerializer.Deserialize<MessageEnvelope<HelpRequestUpdatedIntegrationEvent>>(storedUpdate.Body.Span, options)!.Payload);
-            Assert.Equal(answered, JsonSerializer.Deserialize<MessageEnvelope<HelpRequestAnsweredMessage>>(storedAnswer.Body.Span, options)!.Payload);
             Assert.Equal(notification, JsonSerializer.Deserialize<MessageEnvelope<NotificationCreatedMessage>>(storedNotification.Body.Span, options)!.Payload);
-            Assert.Equal(DeliveryModes.Persistent, storedUpdate.BasicProperties.DeliveryMode);
-            Assert.Equal(DeliveryModes.Persistent, storedAnswer.BasicProperties.DeliveryMode);
+            var storedAudience = JsonSerializer.Deserialize<MessageEnvelope<SessionChangedMessage>>(storedRefresh.Body.Span, options)!.Payload;
+            Assert.Equal(refresh.UserIds, storedAudience.UserIds);
+            Assert.Equal((refresh.SessionId, refresh.Generation, refresh.Change),
+                (storedAudience.SessionId, storedAudience.Generation, storedAudience.Change));
             Assert.Equal(DeliveryModes.Persistent, storedNotification.BasicProperties.DeliveryMode);
-            await channel.BasicNackAsync(storedUpdate.DeliveryTag, multiple: false, requeue: true);
-            await channel.BasicNackAsync(storedAnswer.DeliveryTag, multiple: false, requeue: true);
+            Assert.Equal(DeliveryModes.Persistent, storedRefresh.BasicProperties.DeliveryMode);
             await channel.BasicNackAsync(storedNotification.DeliveryTag, multiple: false, requeue: true);
+            await channel.BasicNackAsync(storedRefresh.DeliveryTag, multiple: false, requeue: true);
         }
         finally
         {
-            // These tests require an isolated broker; only the three queues created here are removed.
-            await channel.QueueDeleteAsync("gna-request-updated");
+            // These tests require an isolated broker; only the two queues created here are removed.
             await channel.QueueDeleteAsync(MessageRoutes.NotificationCreated);
-            await channel.QueueDeleteAsync("mimir-request-answered");
+            await channel.QueueDeleteAsync(MessageRoutes.SessionChanged);
         }
     }
 
@@ -535,20 +523,24 @@ public sealed partial class OutboxIntegrationTests : IAsyncLifetime
     [OutboxBrokerFact]
     public async Task MimirSubscriberReceivesAllSessionUpdateTypesFromTheOutbox()
     {
-        await using var services = BuildServices("mimir", realBroker: true);
+        await using var sender = BuildServices("eir", realBroker: true, includeSessions: true);
+        await using var receiver = BuildServices("mimir", realBroker: true);
         var sessionId = Guid.NewGuid();
         var updates = Enum.GetValues<SessionUpdateType>().Select(type =>
             new SessionUpdatedIntegrationEvent(Guid.NewGuid(), sessionId, 4, type, DateTimeOffset.UtcNow, 3)).ToArray();
-        await using (var scope = services.CreateAsyncScope())
+        await using (var scope = receiver.CreateAsyncScope())
+            await scope.ServiceProvider.GetRequiredService<MimirRequestDbContext>().Database.MigrateAsync();
+        await using (var scope = sender.CreateAsyncScope())
         {
-            var db = scope.ServiceProvider.GetRequiredService<MimirRequestDbContext>();
-            await db.Database.MigrateAsync();
+            // Sessions owns these events. Mimir's session cleanup must not remove the sender's outbox.
+            var db = scope.ServiceProvider.GetRequiredService<EirSessionDbContext>();
+            await db.Database.MigrateAtStartupAsync();
             db.Outbox.AddRange(updates.Select(update => OutboxMessage.Create(
                 new(update.EventId, update, MessageRoutes.Sessions, MessageRoutes.SessionUpdated), DateTimeOffset.UtcNow)));
             await db.SaveChangesAsync();
         }
-        var subscriber = services.GetServices<IHostedService>().Single(service => service.GetType().Name == "SessionUpdatedMessageSubscriber");
-        var dispatcher = ActivatorUtilities.CreateInstance<OutboxDispatcher<MimirRequestDbContext>>(services);
+        var subscriber = receiver.GetServices<IHostedService>().Single(service => service.GetType().Name == "SessionUpdatedMessageSubscriber");
+        var dispatcher = ActivatorUtilities.CreateInstance<OutboxDispatcher<EirSessionDbContext>>(sender);
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(30));
         await subscriber.StartAsync(deadline.Token);
         try
@@ -562,8 +554,8 @@ public sealed partial class OutboxIntegrationTests : IAsyncLifetime
             foreach (var update in updates)
                 Assert.Contains(sessionUpdates.Messages, logged => logged.Contains(update.EventType.ToString())
                     && logged.Contains(sessionId.ToString()) && logged.Contains(update.EventId.ToString()));
-            await using var scope = services.CreateAsyncScope();
-            Assert.Equal(3, await scope.ServiceProvider.GetRequiredService<MimirRequestDbContext>().Outbox.CountAsync(message => message.PublishedAtUtc != null));
+            await using var scope = sender.CreateAsyncScope();
+            Assert.Equal(3, await scope.ServiceProvider.GetRequiredService<EirSessionDbContext>().Outbox.CountAsync(message => message.PublishedAtUtc != null));
         }
         finally
         {

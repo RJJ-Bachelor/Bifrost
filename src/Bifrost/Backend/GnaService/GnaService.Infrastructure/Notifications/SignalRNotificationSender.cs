@@ -20,7 +20,7 @@ public sealed class SignalRNotificationSender<THub>(IHubContext<THub> hub, IConn
         var notification = new NotificationDeliveryRequestedMessage(notificationId, "", "Sessionen er opdateret.",
             DateTimeOffset.UtcNow, message.SessionId, Generation: message.Generation, Change: message.Change,
             EventType: NotificationEventType.SessionChanged, DeliveryType: NotificationDeliveryType.RealtimeOnly);
-        // SignalR targets authenticated user IDs across all their tabs; offline users need no replay.
+        // Refresh every authenticated tab; offline users load the current state when they return.
         return hub.Clients.Users(message.UserIds.Distinct(StringComparer.Ordinal).ToArray())
             .SendAsync("NotificationReceived", notification, cancellationToken);
     }

@@ -19,8 +19,8 @@ internal static class QueueWaitEstimate
             .Select(start => start!.Value).Order().ToArray();
         if (starts.Length < 2) return null;
 
-        // The average interval between starts measures how quickly the queue advances.
-        // Simultaneous starts count too, including when several teachers help in parallel.
+        // Use the time between the first and last starts to estimate how fast the queue moves.
+        // Keep simultaneous starts in the count, since several teachers can help in parallel.
         var averageMinutesPerPosition = (starts[^1] - starts[0]).TotalMinutes / (starts.Length - 1);
         if (averageMinutesPerPosition <= 0) return null;
 

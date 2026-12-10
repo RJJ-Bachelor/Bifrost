@@ -10,7 +10,7 @@ using Shared.Infrastructure.Persistence.Messaging;
 
 namespace Shared.Infrastructure.Persistence.Outbox;
 
-/// <summary>Delivers module messages through their configured transport and drains legacy command routes.</summary>
+/// <summary>Delivers module events through their configured transport and dispatches internal commands locally.</summary>
 public sealed class InternalOutboxDispatcher<TDbContext>(
     IServiceScopeFactory scopeFactory, TimeProvider timeProvider,
     ILogger<InternalOutboxDispatcher<TDbContext>> logger, TimeSpan pollingInterval = default)
@@ -44,7 +44,7 @@ public sealed class InternalOutboxDispatcher<TDbContext>(
             try
             {
                 using var activity = MessageBusTelemetry.StartOutboxActivity(message.TraceParent, message.TraceState);
-                // Isolate failed receiving contexts from later deliveries.
+                // Each delivery gets its own DbContext, so a failed handler cannot leave tracked changes for the next one.
                 await using var receiver = scopeFactory.CreateAsyncScope();
                 var envelope = new MessageEnvelope<JsonElement>(message.MessageId,
                     JsonSerializer.Deserialize<JsonElement>(message.Payload), message.Metadata);
@@ -62,7 +62,7 @@ public sealed class InternalOutboxDispatcher<TDbContext>(
                     await registration.DispatchAsync(receiver.ServiceProvider, envelope, cancellationToken);
                 }
                 message.MarkPublished(timeProvider.GetUtcNow());
-                // A crash after the receiving commit can redeliver the same command; handlers must be idempotent.
+                // Delivery succeeds before this acknowledgement is saved. A crash between the two can repeat delivery.
                 await dbContext.SaveChangesAsync(cancellationToken);
             }
             catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) { throw; }

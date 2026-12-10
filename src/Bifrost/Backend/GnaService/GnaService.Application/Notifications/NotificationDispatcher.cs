@@ -39,7 +39,7 @@ public sealed class NotificationDispatcher(IRealtimeNotificationSender realtime,
         }
         if (failures is { Count: > 0 })
         {
-            // Offline users need no replay, but a failed transport must remain retryable in the outbox.
+            // An offline user is expected; a transport error needs a retry.
             throw new AggregateException("Notification delivery failed and no fallback channel succeeded.", failures);
         }
         logger.LogDebug("Notification {NotificationId} stored for {UserId}; no delivery channel is available: {Message}",

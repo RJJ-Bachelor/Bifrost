@@ -33,7 +33,6 @@ public static class DependencyInjection
             options.UseNpgsql(connectionString, postgres => postgres.EnableRetryOnFailure(
                 maxRetryCount: 3, maxRetryDelay: TimeSpan.FromSeconds(2), errorCodesToAdd: null)));
         services.AddRabbitMqMessageBus(configuration);
-        services.AddRabbitMqQueue("mimir-request-answered", MessageRoutes.Requests, MessageRoutes.HelpRequestAnswered);
         services.AddOutbox<MimirRequestDbContext>();
         services.AddScoped<IHelpRequestMessageHandler, HelpRequestMessageHandler>();
         services.AddGeneralizationDecider(configuration);

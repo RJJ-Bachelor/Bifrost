@@ -114,7 +114,7 @@ public sealed partial class CommandBusTests
         var second = StartedActivity(session.Id, 1, "second", HelpType.Physical, queuedAt.AddMinutes(2), 3, "colleague");
         second.Complete("colleague", queuedAt.AddMinutes(5.5));
         var third = StartedActivity(session.Id, 1, "third", HelpType.Physical, queuedAt, 9);
-        // The activity query is ordered by queue time, which need not match start time.
+        // Return these out of start-time order so the estimate must sort the starts itself.
         _requests.Saved.AddRange([third, first, second,
             PendingActivity(session.Id, 1, "waiting-1", HelpType.Physical, queuedAt.AddSeconds(1)),
             PendingActivity(session.Id, 1, "waiting-2", HelpType.Digital, queuedAt.AddSeconds(2)),

@@ -7,8 +7,8 @@ using GnaService.Infrastructure.Persistence;
 
 namespace GnaService.Infrastructure.Messaging;
 
-// Refreshes go directly to SignalR; deletion first cleans up persisted session notifications.
-// RabbitMQ retains the delivery until both cleanup and SignalR have succeeded.
+// On deletion, remove stored notifications before asking clients to refresh.
+// A failure in cleanup or SignalR leaves the broker message available for retry.
 internal sealed class SessionChangedSubscriber(IMessageBus messageBus, IServiceScopeFactory scopeFactory) : BackgroundService
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)

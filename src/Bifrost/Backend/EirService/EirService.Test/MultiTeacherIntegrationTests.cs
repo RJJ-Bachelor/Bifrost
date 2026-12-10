@@ -86,8 +86,8 @@ public sealed partial class SessionIntegrationTests
         await using var scope = app.Services.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<EirRequestDbContext>();
         Assert.Equal(winner, (await db.Requests.SingleAsync(request => request.Id == id)).AssignedTeacherId);
-        var changes = await db.Outbox.Where(message => message.RoutingKey == MessageRoutes.HelpRequestUpdated).ToArrayAsync();
-        Assert.Single(changes, message => JsonSerializer.Deserialize<HelpRequestUpdatedIntegrationEvent>(message.Payload,
+        var changes = await db.Outbox.Where(message => message.RoutingKey == MessageRoutes.SessionChanged).ToArrayAsync();
+        Assert.Single(changes, message => JsonSerializer.Deserialize<SessionChangedMessage>(message.Payload,
             new JsonSerializerOptions(JsonSerializerDefaults.Web))!.Change == "Reserved");
     }
 
@@ -129,8 +129,8 @@ public sealed partial class SessionIntegrationTests
         var db = scope.ServiceProvider.GetRequiredService<EirRequestDbContext>();
         Assert.Equal(1, await db.Requests.CountAsync(request => request.AssignedTeacherId == "provider|opaque-teacher"));
         Assert.Null((await db.Requests.SingleAsync(request => request.Id == secondId)).AssignedTeacherId);
-        var changes = await db.Outbox.Where(message => message.RoutingKey == MessageRoutes.HelpRequestUpdated).ToArrayAsync();
-        Assert.Single(changes, message => JsonSerializer.Deserialize<HelpRequestUpdatedIntegrationEvent>(message.Payload,
+        var changes = await db.Outbox.Where(message => message.RoutingKey == MessageRoutes.SessionChanged).ToArrayAsync();
+        Assert.Single(changes, message => JsonSerializer.Deserialize<SessionChangedMessage>(message.Payload,
             new JsonSerializerOptions(JsonSerializerDefaults.Web))!.Change == "Reserved");
     }
 
@@ -262,7 +262,7 @@ public sealed partial class SessionIntegrationTests
             var saved = await db.Requests.SingleAsync(request => request.Id == id);
             Assert.Null(saved.AssignedTeacherId);
             Assert.Equal(HelpRequestStatus.Pending, saved.Status);
-            Assert.Equal(4, await db.Outbox.CountAsync()); // Created, request text, owner notice and student realtime update.
+            Assert.Equal(3, await db.Outbox.CountAsync()); // Mimir input, owner notice and student realtime update.
         }
         using var retry = await teacher.PostAsync($"/api/teachers/sessions/{session.Id}/queue/take-next", null);
         Assert.Equal(HttpStatusCode.OK, retry.StatusCode);
@@ -286,7 +286,9 @@ public sealed partial class SessionIntegrationTests
             scope.ServiceProvider.GetRequiredService<IUnitOfWork<IHelpRequestRepository>>().SaveChangesAsync());
         db.ChangeTracker.Clear();
         Assert.Equal("colleague", (await db.Requests.SingleAsync(request => request.Id == id)).AssignedTeacherId);
-        Assert.Equal(2, await db.Outbox.CountAsync(message => message.RoutingKey == MessageRoutes.HelpRequestUpdated));
+        var refreshes = await db.Outbox.Where(message => message.RoutingKey == MessageRoutes.SessionChanged).ToArrayAsync();
+        Assert.Single(refreshes, message => JsonSerializer.Deserialize<SessionChangedMessage>(message.Payload,
+            new JsonSerializerOptions(JsonSerializerDefaults.Web))!.Change == "Reserved");
     }
 
     [PostgresFact]

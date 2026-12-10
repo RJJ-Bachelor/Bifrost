@@ -37,12 +37,12 @@ public sealed class HelpRequestAccess(IHelpRequestRepository repository)
         var request = await repository.GetAsync(id, cancellationToken) ?? throw new ResourceNotFoundException();
 
         if (role == AuthorRole.Student && request.StudentId != actorId) throw new ResourceNotFoundException();
-        
+
         var session = await ForSessionAsync(request.SessionId, actorId, role, cancellationToken);
-        
+
         if (requireCurrentGeneration && session.Generation != request.Generation)
             throw new OperationConflictException("The session has been cleared. This request belongs to an earlier generation.");
-        
+
         return request;
     }
 }

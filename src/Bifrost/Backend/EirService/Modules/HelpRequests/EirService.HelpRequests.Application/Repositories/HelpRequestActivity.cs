@@ -2,7 +2,7 @@ using EirService.HelpRequests.Domain.Entities;
 
 namespace EirService.HelpRequests.Application.Repositories;
 
-// A read projection for queue status and statistics, without conversation messages.
+// Queue status and statistics need these fields, but not the conversation messages.
 public sealed record HelpRequestActivity(
     Guid Id, string? StudentId, int RequestNumber, HelpType HelpType, HelpRequestStatus Status,
     string? AssignedTeacherId, DateTimeOffset QueuedAt, DateTimeOffset? StartedAt, DateTimeOffset? ClosedAt)

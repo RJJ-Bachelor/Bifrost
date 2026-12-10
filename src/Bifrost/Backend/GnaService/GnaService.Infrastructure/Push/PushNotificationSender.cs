@@ -34,7 +34,7 @@ public sealed class PushNotificationSender(IPushSubscriptionRepository subscript
             TokenCache = tokenCache
         };
 
-        // This envelope also works with Angular's service worker. Keep the preview within Web Push payload limits.
+        // Angular's service worker expects this envelope. Limit the preview to leave room for metadata.
         var preview = string.Concat(notification.Message.EnumerateRunes().Take(200).Select(rune => rune.ToString()));
         var payload = JsonSerializer.Serialize(new
         {
@@ -59,7 +59,7 @@ public sealed class PushNotificationSender(IPushSubscriptionRepository subscript
             cancellationToken.ThrowIfCancellationRequested();
             try
             {
-                // Apple requires JWT reuse. Avoid multiple tokens for the same origin on concurrent cache misses.
+                // Apple requires token reuse. The lock prevents concurrent cache misses from issuing different tokens.
                 lock (AuthenticationLock)
                     authentication.GetVapidSchemeAuthenticationHeaderValueParameter("https://" + new Uri(subscription.Endpoint).Host);
                 await client.RequestPushMessageDeliveryAsync(new Lib.Net.Http.WebPush.PushSubscription
@@ -83,7 +83,7 @@ public sealed class PushNotificationSender(IPushSubscriptionRepository subscript
             }
         }
 
-        // Retry failed devices even after partial success; tag/topic identify repeated deliveries of the same notification.
+        // Retries also reach devices that succeeded; the same tag/topic groups repeated notifications.
         if (failures is { Count: > 0 }) throw new AggregateException("Push delivery failed for one or more subscriptions.", failures);
         return delivered;
     }

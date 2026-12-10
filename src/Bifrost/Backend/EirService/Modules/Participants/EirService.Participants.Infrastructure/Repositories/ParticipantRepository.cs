@@ -12,7 +12,8 @@ namespace EirService.Participants.Infrastructure.Repositories;
 
 public sealed class ParticipantRepository(EirParticipantDbContext dbContext) : IParticipantRepository
 {
-    // Waiting joins must leave connections available for the cross-module session check.
+    // Each join holds a connection while checking Sessions through another context.
+    // Limit concurrent joins so that check can still get a connection from the shared pool.
     private static readonly SemaphoreSlim JoinSlots = new(8, 8);
 
     public async Task JoinAsync(SessionParticipant participant, CancellationToken cancellationToken)
@@ -47,7 +48,7 @@ public sealed class ParticipantRepository(EirParticipantDbContext dbContext) : I
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException
             { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "PK_session_participants" })
         {
-            // Joining twice, including concurrent joins, preserves the original membership.
+            // Reload the membership saved by the other join instead of replacing it.
             dbContext.ChangeTracker.Clear();
             await transaction.RollbackAsync(cancellationToken);
             await transaction.DisposeAsync();

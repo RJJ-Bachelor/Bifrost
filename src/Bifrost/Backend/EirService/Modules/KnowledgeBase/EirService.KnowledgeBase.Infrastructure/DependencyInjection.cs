@@ -46,7 +46,8 @@ public static class DependencyInjection
         var maximumAttempts = configuration.GetValue("Messaging:Delivery:MaximumAttempts", 8);
         services.AddMessageReceiver<FaqAnsweredIntegrationEvent, EirKnowledgeBaseDbContext, FaqAnsweredMessageHandler>(
             "eir.knowledgebase.faq-answered", maximumAttempts: maximumAttempts);
-        // This existing workflow commits KnowledgeBase before HelpRequests. Completion is recorded only after both steps.
+        // This handler saves KnowledgeBase and HelpRequests separately. Mark the message
+        // as handled only after both steps, so a failed second step is retried.
         services.AddMessageReceiver<GeneralizedCreatedMessage, EirKnowledgeBaseDbContext, RegisterGeneralizationMessageHandler>(
             "eir.knowledgebase.generalized-created", transactional: false, maximumAttempts: maximumAttempts);
         services.AddModuleMessageSubscriber<FaqAnsweredIntegrationEvent>(EirModuleRoutes.FaqAnswerRecorded);

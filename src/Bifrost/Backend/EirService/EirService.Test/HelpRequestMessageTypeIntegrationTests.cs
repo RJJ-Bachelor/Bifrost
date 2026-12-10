@@ -17,7 +17,7 @@ namespace EirService.Test;
 public sealed partial class SessionIntegrationTests
 {
     [PostgresFact]
-    public async Task RejectedFaqAndDirectAnswerExposeDistinctTypesAndPublishTheStudentsQuestion()
+    public async Task RejectedFaqAndDirectAnswersPersistDistinctMessageTypesWithoutPublishingUnusedEvents()
     {
         var session = await CreateAsync();
         await JoinAsync(session.Code);
@@ -54,11 +54,13 @@ public sealed partial class SessionIntegrationTests
                 json.GetProperty("messages").EnumerateArray().Select(message => message.GetProperty("sequenceNumber").GetInt32()));
         }
         await using var scope = app.Services.CreateAsyncScope();
-        var outgoing = await scope.ServiceProvider.GetRequiredService<EirRequestDbContext>().Outbox
-            .Where(message => message.RoutingKey == MessageRoutes.HelpRequestAnswered).ToArrayAsync();
-        var events = outgoing.Select(message => JsonSerializer.Deserialize<HelpRequestAnsweredMessage>(message.Payload, FaqJsonOptions)!).ToArray();
-        Assert.Contains(events, message => message.Question == original && message.Answer == "Individual answer");
-        Assert.Contains(events, message => message.Question == "Follow-up question" && message.Answer == "Follow-up answer");
+        var db = scope.ServiceProvider.GetRequiredService<EirRequestDbContext>();
+        var saved = await db.Requests.Include(request => request.Messages).SingleAsync(request => request.Id == firstId);
+        Assert.Equal(new[] { original, "Individual answer", "Follow-up question", "Follow-up answer" },
+            saved.Messages.Where(message => !message.IsRejected).OrderBy(message => message.SequenceNumber)
+                .Select(message => message.Text.Value));
+        Assert.False(await db.Outbox.AnyAsync(message => message.RoutingKey == MessageRoutes.HelpRequestUpdated ||
+            message.RoutingKey == MessageRoutes.HelpRequestAnswered));
     }
 
     [PostgresFact]

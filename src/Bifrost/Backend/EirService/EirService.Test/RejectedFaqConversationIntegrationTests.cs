@@ -142,11 +142,12 @@ public sealed partial class SessionIntegrationTests
         var inputs = created.Select(message => JsonSerializer.Deserialize<HelpRequestCreatedMessage>(message.Payload, FaqJsonOptions)!).ToArray();
         Assert.Equal(2, inputs.Length);
         Assert.Equal(original.Text, Assert.Single(inputs, message => message.HelpRequestId == firstId).Message);
-        var answers = (await db.Outbox.Where(message => message.RoutingKey == MessageRoutes.HelpRequestAnswered).ToArrayAsync())
-            .Select(message => JsonSerializer.Deserialize<HelpRequestAnsweredMessage>(message.Payload, FaqJsonOptions)!).ToArray();
-        Assert.Equal(2, answers.Length);
-        Assert.Contains(answers, answer => answer.Question == original.Text && answer.Answer == "The individual answer.");
-        Assert.Contains(answers, answer => answer.Question == "My follow-up question." && answer.Answer == "The follow-up answer.");
+        var saved = await db.Requests.Include(request => request.Messages).SingleAsync(request => request.Id == firstId);
+        Assert.Equal(new[] { "The individual answer.", "The follow-up answer." },
+            saved.Messages.Where(message => message.MessageType == HelpRequestMessageType.TeacherAnswer)
+                .OrderBy(message => message.SequenceNumber).Select(message => message.Text.Value));
+        Assert.False(await db.Outbox.AnyAsync(message => message.RoutingKey == MessageRoutes.HelpRequestUpdated ||
+            message.RoutingKey == MessageRoutes.HelpRequestAnswered));
     }
 
     [PostgresFact]

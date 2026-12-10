@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Text.Json;
 using Backend.IntegrationTests.Infrastructure;
 using GnaService.Application.Notifications;
 using GnaService.Infrastructure.Persistence;
@@ -55,7 +56,7 @@ public sealed class NotificationOutboxDispatcherTests
     }
 
     [Fact]
-    public async Task DeliveryFailuresBackOffAndLeavePoisonedRowsPending()
+    public async Task MalformedDeliveriesAreParkedBeforeTheWorkerWaitsForTheNextPoll()
     {
         await using var database = new SqliteTestDatabase();
         var clock = new OutboxPollingTimeProvider();
@@ -73,6 +74,12 @@ public sealed class NotificationOutboxDispatcherTests
         var rows = await verification.ServiceProvider.GetRequiredService<GnaNotificationDbContext>().Outbox.ToArrayAsync();
         Assert.All(rows, row => Assert.Null(row.PublishedAtUtc));
         Assert.Equal(50, rows.Count(row => row.LastAttemptAtUtc != null));
+        Assert.All(rows.Where(row => row.LastAttemptAtUtc != null), row =>
+        {
+            Assert.NotNull(row.DeadLetteredAtUtc);
+            Assert.Null(row.NextAttemptAtUtc);
+            Assert.Equal(1, row.FailureCount);
+        });
     }
 
     [Fact]
@@ -119,7 +126,7 @@ public sealed class NotificationOutboxDispatcherTests
     }
 
     [Fact]
-    public async Task FailedRowsMoveBehindUnattemptedValidMessages()
+    public async Task ParkedPayloadsDoNotBlockUnattemptedValidMessages()
     {
         await using var database = new SqliteTestDatabase();
         var sender = new RecordingSender();
@@ -139,16 +146,48 @@ public sealed class NotificationOutboxDispatcherTests
         await using var verification = provider.CreateAsyncScope();
         var rows = await verification.ServiceProvider.GetRequiredService<GnaNotificationDbContext>().Outbox.ToArrayAsync();
         Assert.NotNull(rows.Single(row => row.Id == valid.Id).PublishedAtUtc);
-        Assert.All(rows.Where(row => row.Id != valid.Id), row => Assert.Null(row.PublishedAtUtc));
+        Assert.All(rows.Where(row => row.Id != valid.Id), row =>
+        {
+            Assert.Null(row.PublishedAtUtc);
+            Assert.NotNull(row.DeadLetteredAtUtc);
+            Assert.Null(row.NextAttemptAtUtc);
+            Assert.Equal(1, row.FailureCount);
+        });
+    }
+
+    [Theory]
+    [InlineData("null")]
+    [InlineData("{}")]
+    public async Task MissingDeliveryDataIsParkedWithoutStartingTransport(string payload)
+    {
+        await using var database = new SqliteTestDatabase();
+        var sender = new RecordingSender();
+        await using var provider = BuildServices(database, sender);
+        var row = OutboxMessage.Create(new OutgoingMessage(Guid.NewGuid(), JsonSerializer.Deserialize<JsonElement>(payload),
+            MessageRoutes.Notifications, MessageRoutes.NotificationDeliveryRequested), DateTimeOffset.UtcNow);
+        await SeedAsync(provider, [row]);
+        using var worker = ActivatorUtilities.CreateInstance<NotificationOutboxDispatcher>(provider);
+
+        await worker.DispatchPendingAsync(default);
+        await worker.DispatchPendingAsync(default);
+
+        Assert.Equal(0, sender.Attempts);
+        await using var verification = provider.CreateAsyncScope();
+        var parked = await verification.ServiceProvider.GetRequiredService<GnaNotificationDbContext>().Outbox.SingleAsync();
+        Assert.Null(parked.PublishedAtUtc);
+        Assert.NotNull(parked.DeadLetteredAtUtc);
+        Assert.Null(parked.NextAttemptAtUtc);
+        Assert.Equal(1, parked.FailureCount);
     }
 
     [Fact]
     public async Task TransportFailureRemainsPendingAndRetriesWithTheSameDeliveryId()
     {
         await using var database = new SqliteTestDatabase();
+        var clock = new RetryTimeProvider(new DateTimeOffset(2026, 12, 10, 12, 0, 0, TimeSpan.Zero));
         var sender = new RecordingSender { FailuresRemaining = 1 };
-        await using var provider = BuildServices(database, sender);
-        var staged = Stage(Guid.NewGuid());
+        await using var provider = BuildServices(database, sender, clock);
+        var staged = Stage(Guid.NewGuid(), createdAt: clock.GetUtcNow());
         await SeedAsync(provider, [staged]);
         using var worker = ActivatorUtilities.CreateInstance<NotificationOutboxDispatcher>(provider);
 
@@ -159,15 +198,30 @@ public sealed class NotificationOutboxDispatcherTests
         {
             var pending = await verification.ServiceProvider.GetRequiredService<GnaNotificationDbContext>().Outbox.SingleAsync();
             Assert.Null(pending.PublishedAtUtc);
-            Assert.NotNull(pending.LastAttemptAtUtc);
+            Assert.Equal(clock.GetUtcNow(), pending.LastAttemptAtUtc);
+            Assert.Equal(clock.GetUtcNow().AddSeconds(1), pending.NextAttemptAtUtc);
+            Assert.Null(pending.DeadLetteredAtUtc);
+            Assert.Equal(1, pending.FailureCount);
+            Assert.NotNull(pending.LastError);
         }
 
+        await worker.DispatchPendingAsync(default);
+        clock.Advance(TimeSpan.FromMilliseconds(999));
+        await worker.DispatchPendingAsync(default);
+        Assert.Equal(1, sender.Attempts);
+        Assert.Empty(sender.Delivered);
+
+        clock.Advance(TimeSpan.FromMilliseconds(1));
         await worker.DispatchPendingAsync(default);
         await worker.DispatchPendingAsync(default);
 
         Assert.Equal(staged.MessageId, Assert.Single(sender.Delivered));
+        Assert.Equal(2, sender.Attempts);
         await using var completed = provider.CreateAsyncScope();
-        Assert.NotNull((await completed.ServiceProvider.GetRequiredService<GnaNotificationDbContext>().Outbox.SingleAsync()).PublishedAtUtc);
+        var delivered = await completed.ServiceProvider.GetRequiredService<GnaNotificationDbContext>().Outbox.SingleAsync();
+        Assert.Equal(clock.GetUtcNow(), delivered.PublishedAtUtc);
+        Assert.Null(delivered.NextAttemptAtUtc);
+        Assert.Null(delivered.LastError);
     }
 
     [Fact]
@@ -192,8 +246,7 @@ public sealed class NotificationOutboxDispatcherTests
     private static OutboxMessage Stage(Guid id, bool malformed = false, DateTimeOffset? createdAt = null)
     {
         var now = createdAt ?? DateTimeOffset.UtcNow;
-        // An incompatible JSON token fails deserialization in the outbox worker itself.
-        // Missing fields would deserialize to defaults rather than exercise invalid persisted JSON.
+        // A JSON string exercises deserialization failure rather than missing required fields.
         object payload = malformed ? "not a notification object" :
             new NotificationDeliveryRequestedMessage(id, "student", "Queue changed", now,
                 DeliveryType: NotificationDeliveryType.RealtimeOnly);
@@ -255,4 +308,12 @@ public sealed class NotificationOutboxDispatcherTests
         }
     }
 
+    private sealed class RetryTimeProvider(DateTimeOffset now) : TimeProvider
+    {
+        private DateTimeOffset current = now;
+
+        public override DateTimeOffset GetUtcNow() => current;
+
+        public void Advance(TimeSpan duration) => current += duration;
+    }
 }

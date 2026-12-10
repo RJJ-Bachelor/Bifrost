@@ -14,8 +14,8 @@ namespace EirService.HelpRequests.Infrastructure.Persistence;
 public sealed class HelpRequestUnitOfWork(EirRequestDbContext dbContext, TimeProvider timeProvider)
     : IUnitOfWork<IHelpRequestRepository>
 {
-    // Waiting queue writers must not rent the entire shared pool. Their domain handlers
-    // need connections in other module contexts before the transaction can commit.
+    // Domain event handlers query other modules before this transaction commits.
+    // Limit waiting writers so those queries can still get connections from the shared pool.
     private static readonly SemaphoreSlim WriteSlots = new(8, 8);
 
     internal static async Task<IDisposable> EnterWriteAsync(CancellationToken cancellationToken)
@@ -39,7 +39,7 @@ public sealed class HelpRequestUnitOfWork(EirRequestDbContext dbContext, TimePro
             ? await EnterWriteAsync(cancellationToken) : null;
         await using var transaction = queuesToLock.Length > 0 && dbContext.Database.CurrentTransaction is null
             ? await dbContext.Database.BeginTransactionAsync(cancellationToken) : null;
-        // Serialize request mutations with generation changes and queue entries.
+        // Use the same locks as session clearing, deletion and queue reservation.
         foreach (var sessionId in queuesToLock.Select(queue => queue.SessionId).Distinct())
             await SessionDataCleanup.LockAsync(dbContext, sessionId, cancellationToken);
         foreach (var queue in queuesToLock)
@@ -50,13 +50,14 @@ public sealed class HelpRequestUnitOfWork(EirRequestDbContext dbContext, TimePro
         }
         if (queuesToLock.Length > 0)
         {
-            // Check after acquiring the same lock used when a session advances its generation.
+            // The generation may have changed while this writer was waiting for the lock.
             var generations = await new GetSessionGenerationsQuery(queuesToLock.Select(queue => queue.SessionId).Distinct().ToArray())
                 .ExecuteAsync(cancellationToken);
             if (queuesToLock.Any(queue => !generations.TryGetValue(queue.SessionId, out var current) || current != queue.Generation))
                 throw new OperationConflictException("The session generation changed. Refresh and try again.");
         }
-        // Message-only changes must also update the aggregate's xmin concurrency token.
+        // Adding a message alone does not update the request row. Touch QueuedAt so PostgreSQL
+        // advances its xmin concurrency token and a competing request update detects the change.
         foreach (var entry in dbContext.ChangeTracker.Entries<HelpRequest>()
             .Where(entry => entry.State == EntityState.Unchanged && entry.Entity.GetDomainEvents().Count > 0))
             entry.Property(request => request.QueuedAt).IsModified = true;

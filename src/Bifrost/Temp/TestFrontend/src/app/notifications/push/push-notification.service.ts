@@ -35,7 +35,8 @@ export class PushNotificationService {
     window.addEventListener('offline', () => this.offline.set(true));
     window.addEventListener('storage', event => {
       if (event.key !== ownerKey || !this.identity) return;
-      // A different tab may have changed the account owning this browser endpoint.
+      // Another tab may have changed the endpoint owner. Advancing the revision
+      // prevents unfinished work for the old owner from updating this view.
       this.revision++;
       this.enabled.set(false);
       this.ready.set(false);
@@ -104,7 +105,7 @@ export class PushNotificationService {
     this.busy.set(true);
     this.error.set('');
     this.notice.set('');
-    // Keep the permission request in the button's synchronous user gesture.
+    // Request permission during the button click, before waiting for queued async work.
     let permission: Promise<NotificationPermission>;
     try {
       permission = Notification.permission === 'default' ? Notification.requestPermission() : Promise.resolve(Notification.permission);

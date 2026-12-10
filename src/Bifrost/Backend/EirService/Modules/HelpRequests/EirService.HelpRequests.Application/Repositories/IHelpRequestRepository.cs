@@ -9,11 +9,11 @@ public interface IHelpRequestRepository
     Task<HelpRequest?> GetAsync(Guid id, CancellationToken cancellationToken);
     Task<IReadOnlyList<HelpRequest>> GetByUserIdAsync(string studentId, Guid? sessionId = null,
         CancellationToken cancellationToken = default);
-    // Returns scalar request activity without loading messages. Callers apply queue ordering when needed.
+    // Includes conversation messages and returns requests in queue order.
     Task<IReadOnlyList<HelpRequest>> GetForSessionAsync(Guid sessionId, int generation, CancellationToken cancellationToken);
-    // Queue-start notifications need existence only, including reserved pending requests and FAQs.
+    // A reserved request or FAQ still keeps the queue open for queue-start notifications.
     Task<bool> HasOtherPendingAsync(Guid sessionId, int generation, Guid excludedRequestId, CancellationToken cancellationToken);
-    // Returns scalar activity in the same queue order, without loading messages.
+    // Loads activity without conversation messages. Callers choose the ordering they need.
     Task<IReadOnlyList<HelpRequestActivity>> GetSessionActivityAsync(Guid sessionId, int generation, CancellationToken cancellationToken);
     Task<string[]> GetWaitingStudentIdsAsync(Guid sessionId, int generation, CancellationToken cancellationToken);
     Task<IReadOnlyDictionary<Guid, WaitingCounts>> GetWaitingCountsAsync(

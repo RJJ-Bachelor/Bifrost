@@ -105,7 +105,8 @@ public sealed partial class SessionIntegrationTests
             """).SingleAsync();
         Assert.Equal(5, legacyCount);
 
-        await db.Database.MigrateAsync();
+        // Check the historical payload conversion before the later retirement removes unused deliveries.
+        await db.GetService<IMigrator>().MigrateAsync("20261116120000_UnifyMessageDelivery");
         db.ChangeTracker.Clear();
 
         var after = await db.Requests.AsNoTracking().ToDictionaryAsync(request => request.Id);
@@ -147,5 +148,6 @@ public sealed partial class SessionIntegrationTests
         Assert.Equal(published.PublishedAtUtc, outbox[published.Id].PublishedAtUtc);
         Assert.Equal(unrelated.Payload, outbox[unrelated.Id].Payload);
         Assert.False(db.Database.HasPendingModelChanges());
+        await db.Database.MigrateAsync();
     }
 }

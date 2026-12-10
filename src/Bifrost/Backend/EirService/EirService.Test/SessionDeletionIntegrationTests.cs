@@ -96,7 +96,7 @@ public sealed partial class SessionIntegrationTests
         using var deleted = await teacher.DeleteAsync($"/api/teachers/sessions/{session.Id}");
         Assert.Equal(HttpStatusCode.NoContent, deleted.StatusCode);
         await dispatcher.DispatchPendingAsync(default);
-        await dispatcher.DispatchPendingAsync(default); // redelivery/polling must be harmless
+        await dispatcher.DispatchPendingAsync(default); // Polling again must leave the session data deleted.
         await Assert.ThrowsAsync<OperationConflictException>(() => stale.ServiceProvider
             .GetRequiredService<IUnitOfWork<IHelpRequestRepository>>().SaveChangesAsync());
         await using var verify = app.Services.CreateAsyncScope();

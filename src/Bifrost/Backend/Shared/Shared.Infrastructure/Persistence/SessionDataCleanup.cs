@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Shared.Infrastructure.Persistence;
 
-/// <summary>Coordinates session cleanup with writes and removes persisted message copies of its content.</summary>
+/// <summary>Locks session writes during cleanup and removes matching messages from this module's database.</summary>
 public static class SessionDataCleanup
 {
     private static bool IsPostgres(DbContext database) => database.Database.ProviderName == "Npgsql.EntityFrameworkCore.PostgreSQL";
@@ -21,8 +21,8 @@ public static class SessionDataCleanup
     public static async Task DeleteMessagesAsync(DbContext database, Guid sessionId, string? schema,
         bool inbox, CancellationToken cancellationToken)
     {
-        // All outbox payloads and inbox envelopes are JSON. Keep lifecycle receipts, which
-        // contain only identifiers, including the receipt currently executing this cleanup.
+        // Remove JSON payloads containing session content. Keep session.updated inbox receipts:
+        // they contain identifiers and let repeated cleanup deliveries be recognised as duplicates.
         if (schema is not (null or "helprequests" or "knowledgebase"))
             throw new ArgumentOutOfRangeException(nameof(schema));
         var prefix = schema is null || !IsPostgres(database) ? "" : $"\"{schema}\".";

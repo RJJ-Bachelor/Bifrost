@@ -16,8 +16,8 @@ public sealed class KnowledgeBaseUnitOfWork(EirKnowledgeBaseDbContext dbContext,
 {
     public async Task SaveChangesAsync(CancellationToken cancellationToken = default)
     {
-        // Only newly published teacher FAQs require the current generation. Delayed
-        // broker answers must still be allowed to complete an archived FAQ.
+        // A teacher can create a FAQ only in the current generation. A delayed answer
+        // may still complete an existing FAQ from an archived generation.
         var generationsToLock = dbContext.ChangeTracker.Entries<FaqAnswer>()
             .Where(entry => entry.State == EntityState.Added && entry.Entity.Answer is not null &&
                 entry.Entity.HelpRequestIds.Count == 0)
@@ -36,7 +36,8 @@ public sealed class KnowledgeBaseUnitOfWork(EirKnowledgeBaseDbContext dbContext,
         {
             if (generationsToLock.Length > 0)
                 throw new OperationConflictException("The session no longer exists.");
-            // Keep the receiver's tracked inbox receipt, so it can still complete.
+            // Discard the FAQ changes but leave the inbox receipt tracked, so the receiver
+            // can mark this delayed message as handled after the session was deleted.
             foreach (var entry in dbContext.ChangeTracker.Entries<FaqAnswer>().ToArray())
                 entry.State = EntityState.Detached;
             return;
