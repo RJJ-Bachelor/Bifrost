@@ -69,10 +69,4 @@
     <Project Path="Orchestration/YggdrasilService/YggdrasilService.AppHost/YggdrasilService.AppHost.csproj" Id="3062fc6e-88ed-49d1-9038-ce5d3e45be5e" />
     <Project Path="Orchestration/YggdrasilService/YggdrasilService.ServiceDefaults/YggdrasilService.ServiceDefaults.csproj" />
   </Folder>
-  <Folder Name="/Temp/">
-    <Project Path="Temp/TestFrontend/TestFrontend.esproj">
-      <Build />
-      <Deploy />
-    </Project>
-  </Folder>
 </Solution>

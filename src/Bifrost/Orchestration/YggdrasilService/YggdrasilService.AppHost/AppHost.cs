@@ -21,7 +21,7 @@ var mimirDatabase = postgres.AddDatabase("mimir");
 var varDatabase = postgres.AddDatabase("var");
 
 // Gemini
-var geminiApiKey = builder.AddParameter("gemini-api-key", secret: true);
+var geminiApiKey = builder.AddParameter("gemini-api-key", secret: true).AsOptional();
 
 // Generalization: Fake (default in appsettings.json) or Gemini with the https-gemini launch profile
 var generalizationDecider = builder.AddParameter("generalization-decider");
@@ -100,12 +100,6 @@ builder.AddJavaScriptApp("glitnir-frontend", "../../../Frontend/glitnir-frontend
     .WithRunScript("start")
     .WithHttpEndpoint(targetPort: 7002, port: 7000, env: "PORT")
     .WaitFor(heimdallGateway);
-
-builder.AddJavaScriptApp("test-frontend", "../../../Temp/TestFrontend")
-    .WithRunScript("start")
-    .WithHttpEndpoint(targetPort: 7003, port: 7001, env: "PORT")
-    .WaitFor(heimdallGateway);
-
 
 // Build
 builder.Build().Run();

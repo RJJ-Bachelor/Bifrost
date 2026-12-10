@@ -1,86 +1,140 @@
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require(path.resolve(__dirname, '../../../artifacts/login-browser/node_modules/playwright-core'));
+const { frontend, loginTeacher } = require('./browser-login-test.cjs');
+
+const screenshots = path.resolve(__dirname, '../../../.tmp/aspire-cleanup/browser');
+
+function responseFor(page, method, pathname) {
+  return page.waitForResponse(response =>
+    response.request().method() === method && new URL(response.url()).pathname === pathname);
+}
 
 async function main() {
-  const frontend = process.env.BIFROST_FRONTEND_URL || 'http://localhost:7000';
+  fs.mkdirSync(screenshots, { recursive: true });
   const browser = await chromium.launch({ channel: 'chrome', headless: true });
+  const teacherContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const studentContext = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const teacher = await teacherContext.newPage();
+  const student = await studentContext.newPage();
+  teacher.setDefaultTimeout(30000);
+  student.setDefaultTimeout(30000);
+  const browserErrors = [];
+  for (const page of [teacher, student]) {
+    page.on('pageerror', error => browserErrors.push(error.message));
+  }
+  let sessionId;
+  let deleted = false;
+
   try {
-    const context = await browser.newContext();
-    const page = await context.newPage({ viewport: { width: 1440, height: 900 } });
-    const apiCalls = [];
-    page.on('request', request => {
-      if (new URL(request.url()).pathname.startsWith('/api/')) apiCalls.push(request.url());
-    });
-    const responseFor = kind => page.waitForResponse(response =>
-      response.url() === frontend + '/api/' + kind + '/me');
+    await student.goto(frontend, { waitUntil: 'domcontentloaded' });
+    await student.getByRole('button', { name: 'Det er forstået', exact: true }).click();
+    await student.getByRole('heading', { name: 'Dine sessioner', exact: true }).waitFor();
+    let response = await studentContext.request.get(frontend + '/api/students/me');
+    assert.equal(response.status(), 200);
+    const identity = await response.json();
+    assert.ok(identity.userId);
+    assert.ok(identity.roles.includes('Student'));
+    const studentCookie = (await studentContext.cookies()).find(cookie => cookie.name === 'bifrost-anonymous-user');
+    assert.ok(studentCookie?.httpOnly, 'The anonymous student cookie must be HttpOnly');
+    response = await studentContext.request.get(frontend + '/api/teachers/me');
+    assert.equal(response.status(), 401, 'Anonymous students must not access the Teacher API');
 
-    await page.goto(frontend, { waitUntil: 'domcontentloaded' });
-    await page.getByRole('heading', { name: 'Velkommen' }).waitFor();
-    assert.equal(apiCalls.length, 0, 'The home page must not fetch API data');
-    await page.screenshot({ path: 'artifacts/glitnir-home.png', fullPage: true });
+    await loginTeacher(teacher);
+    const title = 'Browser smoke ' + Date.now();
+    await teacher.getByRole('button', { name: /Opret session/ }).click();
+    await teacher.getByPlaceholder('Navn på session...', { exact: true }).fill(title);
+    const createdResponse = responseFor(teacher, 'POST', '/api/teachers/sessions');
+    await teacher.locator('dialog[open]').getByRole('button', { name: 'Opret', exact: true }).click();
+    response = await createdResponse;
+    assert.equal(response.status(), 201, 'Creating a session must succeed');
+    const session = await response.json();
+    sessionId = session.id;
+    assert.ok(sessionId);
+    assert.ok(session.code);
+    await teacher.locator('dialog[open]').getByRole('button', { name: 'OK', exact: true }).click();
+    await teacher.getByRole('button', { name: title, exact: true }).click();
+    await teacher.waitForURL(frontend + '/teacher/sessions/' + sessionId);
+    await teacher.getByRole('heading', { name: 'Kø', exact: true }).waitFor();
 
-    let response = responseFor('students');
-    await page.getByRole('link', { name: 'Student', exact: true }).click();
-    const studentResponse = await response;
-    assert.equal(studentResponse.status(), 200);
-    const student = await studentResponse.json();
-    assert.ok(student.userId);
-    assert.ok(student.roles.includes('Student'));
-    const cookie = (await context.cookies()).find(cookie => cookie.name === 'bifrost-anonymous-user');
-    assert.ok(cookie?.httpOnly, 'The anonymous student cookie must be present and HttpOnly');
-    response = responseFor('students');
-    await page.getByRole('button', { name: 'Hent igen' }).click();
-    assert.equal((await (await response).json()).userId, student.userId, 'Reload must keep the student identity');
-    assert.equal((await context.cookies()).find(cookie => cookie.name === 'bifrost-anonymous-user').value, cookie.value);
+    await student.locator('bifrost-session-join-form:visible').getByPlaceholder('Kode til session...', { exact: true }).fill(session.code);
+    const joinedResponse = responseFor(student, 'POST', '/api/students/sessions/join');
+    await student.getByRole('button', { name: 'Tilmeld', exact: true }).click();
+    assert.equal((await joinedResponse).status(), 200);
+    await student.getByRole('button', { name: title, exact: true }).click();
+    await student.waitForURL(frontend + '/sessions/' + sessionId);
+    await student.getByRole('button', { name: 'Digitalt', exact: true }).click();
+    const question = 'Browser smoke: hvordan verificerer vi den opdaterede applikation?';
+    await student.getByPlaceholder('Beskriv kort hvad du har brug for hjælp til, eller hvad du vil spørge om...', { exact: true }).fill(question);
+    const questionResponse = responseFor(student, 'POST', `/api/students/sessions/${sessionId}/requests`);
+    await student.getByRole('button', { name: 'Stil dig i kø', exact: true }).click();
+    response = await questionResponse;
+    assert.equal(response.status(), 201);
+    const helpRequest = await response.json();
+    assert.ok(helpRequest.id);
+    await student.waitForURL(frontend + '/sessions/' + sessionId + '/queue');
+    await student.getByText('\u201d' + question + '\u201d', { exact: true }).waitFor();
 
-    response = responseFor('teachers');
-    await page.getByRole('link', { name: 'Teacher', exact: true }).click();
-    assert.equal((await response).status(), 401, 'Teacher data must reject anonymous access');
-    await page.getByRole('alert').waitFor();
-    assert.equal(new URL(page.url()).pathname, '/teacher', 'Do not redirect to login automatically');
-    await page.screenshot({ path: 'artifacts/glitnir-teacher-denied.png', fullPage: true });
+    // Both clients stay open: the queue and answer must arrive through realtime updates.
+    const nextResponse = responseFor(teacher, 'POST', `/api/teachers/sessions/${sessionId}/queue/take-next`);
+    await teacher.getByRole('button', { name: 'Tag næste i køen', exact: true }).click();
+    response = await nextResponse;
+    assert.equal(response.status(), 200);
+    assert.equal((await response.json()).id, helpRequest.id);
+    await teacher.waitForURL(frontend + '/teacher/sessions/' + sessionId + '/answer/' + helpRequest.id);
+    await teacher.getByText(question, { exact: true }).waitFor();
+    const answer = 'Login, sessioner, kø, beskeder og sletning verificeres fra begge browserklienter.';
+    await teacher.locator('textarea[placeholder="Skriv dit svar..."]').fill(answer);
+    const answerResponse = responseFor(teacher, 'POST', `/api/teachers/requests/${helpRequest.id}/messages`);
+    await teacher.getByRole('button', { name: 'Send og afslut', exact: true }).click();
+    assert.equal((await answerResponse).status(), 200);
+    await teacher.waitForURL(frontend + '/teacher/sessions/' + sessionId);
+    await student.getByText(answer, { exact: true }).waitFor();
+    await student.screenshot({ path: path.join(screenshots, 'student-answer.png'), fullPage: true });
 
-    await page.getByRole('button', { name: 'Login', exact: true }).click();
-    await page.locator('[name="Input.Username"]').fill(process.env.BIFROST_TEACHER_USERNAME || 'knud');
-    await page.locator('[name="Input.Password"]').fill(process.env.BIFROST_TEACHER_PASSWORD || 'Pass123$');
-    response = responseFor('teachers');
-    await page.getByRole('button', { name: 'Log ind', exact: true }).click();
-    await page.waitForURL(frontend + '/teacher');
-    const teacherResponse = await response;
-    assert.equal(teacherResponse.status(), 200);
-    assert.ok((await teacherResponse.json()).roles.includes('Teacher'));
-    await page.locator('pre').filter({ hasText: 'Teacher' }).waitFor();
-    await page.getByRole('button', { name: 'Log ud', exact: true }).waitFor();
-    assert.equal(await page.getByRole('button', { name: 'Login', exact: true }).count(), 0);
+    await student.reload({ waitUntil: 'domcontentloaded' });
+    await student.waitForURL(frontend + '/sessions/' + sessionId);
+    response = await studentContext.request.get(frontend + '/api/students/me');
+    assert.equal((await response.json()).userId, identity.userId, 'Reload must retain the anonymous identity');
+    assert.equal((await studentContext.cookies()).find(cookie => cookie.name === 'bifrost-anonymous-user').value, studentCookie.value);
 
-    // Returning home must not refresh or query the signed-in user's identity.
-    const before = apiCalls.length;
-    await page.getByRole('link', { name: 'Forside', exact: true }).click();
-    await page.getByRole('heading', { name: 'Velkommen' }).waitFor();
-    assert.equal(apiCalls.length, before);
+    await teacher.getByRole('button', { name: title, exact: true }).click();
+    await teacher.locator('dialog[open]').getByRole('button', { name: 'Slet session', exact: true }).click();
+    const deleteResponse = responseFor(teacher, 'DELETE', `/api/teachers/sessions/${sessionId}`);
+    await teacher.locator('dialog[open]').getByRole('button', { name: 'Slet session', exact: true }).click();
+    assert.equal((await deleteResponse).status(), 204);
+    deleted = true;
+    await teacher.waitForURL(frontend + '/teacher');
+    response = await teacherContext.request.get(frontend + '/api/teachers/sessions/' + sessionId);
+    assert.equal(response.status(), 404, 'Deleted sessions must disappear from the Teacher API');
+    response = await studentContext.request.get(frontend + '/api/students/sessions/' + sessionId);
+    assert.equal(response.status(), 404, 'Deleted sessions must disappear from the Student API');
 
-    await page.reload({ waitUntil: 'domcontentloaded' });
-    await page.getByRole('heading', { name: 'Velkommen' }).waitFor();
-    await page.getByRole('button', { name: 'Log ud', exact: true }).waitFor();
-    assert.equal(apiCalls.length, before, 'Reloading home must not query authentication');
-
-    await page.getByRole('button', { name: 'Log ud', exact: true }).click();
-    await page.waitForURL(frontend + '/', { timeout: 30000 });
-    await page.getByRole('button', { name: 'Login', exact: true }).waitFor();
-    const cookiesAfterLogout = await context.cookies();
-    assert.ok(!cookiesAfterLogout.some(cookie => /^bifrost-teacher(?:C\d+)?$/.test(cookie.name)), 'Gateway session must end');
-    assert.ok(!cookiesAfterLogout.some(cookie => cookie.name.startsWith('.AspNetCore.Identity.Application')), 'VarService session must end');
-
-    response = responseFor('teachers');
-    await page.getByRole('link', { name: 'Teacher', exact: true }).click();
-    assert.equal((await response).status(), 401, 'Teacher API must reject access after logout');
-
-    response = responseFor('students');
-    await page.getByRole('link', { name: 'Student', exact: true }).click();
-    assert.equal((await (await response).json()).userId, student.userId, 'Teacher logout must retain the anonymous student identity');
-    console.log('PASS: Passive home, student cookie reuse, Teacher login, conditional Logout and ended sessions.');
+    await teacher.getByRole('button', { name: 'Log ud', exact: true }).click();
+    await teacher.locator('[name="Input.Username"]').waitFor();
+    response = await teacherContext.request.get(frontend + '/api/teachers/me');
+    assert.equal(response.status(), 401, 'Teacher API must reject access after logout');
+    const cookies = await teacherContext.cookies();
+    assert.ok(!cookies.some(cookie => /^bifrost-teacher(?:C\d+)?$/.test(cookie.name)), 'Gateway session must end');
+    assert.ok(!cookies.some(cookie => cookie.name.startsWith('.AspNetCore.Identity.Application')), 'VarService session must end');
+    assert.deepEqual(browserErrors, [], 'Neither browser client may throw unhandled JavaScript errors');
+    console.log('PASS: Glitnir login, student identity, session create/join, realtime digital question/answer, reload, delete and logout.');
+  } catch (error) {
+    await Promise.allSettled([
+      teacher.screenshot({ path: path.join(screenshots, 'teacher-failure.png'), fullPage: true }),
+      student.screenshot({ path: path.join(screenshots, 'student-failure.png'), fullPage: true }),
+    ]);
+    throw error;
   } finally {
+    if (sessionId && !deleted) {
+      try {
+        const response = await teacherContext.request.delete(frontend + '/api/teachers/sessions/' + sessionId);
+        if (![204, 404].includes(response.status())) console.error('Test session cleanup returned HTTP ' + response.status());
+      } catch (error) {
+        console.error('Could not clean up test session: ' + error.message);
+      }
+    }
     await browser.close();
   }
 }

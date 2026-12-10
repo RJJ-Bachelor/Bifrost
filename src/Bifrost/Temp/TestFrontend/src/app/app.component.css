@@ -1,7 +1,0 @@
-.header-inner { position: relative; }
-.header-inner nav { margin-left: auto; }
-.connection-status { display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; width: 20px; height: 20px; }
-.connection-status-dot { width: 11px; height: 11px; border-radius: 50%; background: #f87171; border: 1px solid rgb(255 255 255 / 65%); }
-.connection-status.connected .connection-status-dot { background: #4ade80; }
-
-@media (max-width: 600px) { .connection-status { position: absolute; top: 22px; right: 20px; } }

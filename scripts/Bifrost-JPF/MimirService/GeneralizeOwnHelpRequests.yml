@@ -67,7 +67,7 @@ settings:
   timeout: 30000
   followRedirects: false
 docs: |-
-  Generaliserer dine egne HelpRequests fra Bruno eller test-frontenden. Seed FAQ demo er ikke nødvendig.
+  Generaliserer dine egne HelpRequests fra Bruno eller Glitnir. Seed FAQ demo er ikke nødvendig.
   Kør Login/Teacher/Login. Opret mindst to anmodninger i samme session og dens aktuelle generation.
   Erstat begge eksempel-GUID'er i helpRequestIds med dine egne ID'er direkte i JSON-bodyen.
   CreateSession/GetSession gemmer sessionId og sessionGeneration automatisk i Bruno.
