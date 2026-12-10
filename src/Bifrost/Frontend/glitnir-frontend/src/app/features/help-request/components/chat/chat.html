@@ -15,11 +15,12 @@
   @if (canSend()) {
     <form class="chat__composer" (submit)="submit($event)">
       <textarea
+        #draftInput
         rows="2"
         class="input-field chat__input"
         [placeholder]="placeholder()"
         [value]="draft()"
-        (input)="draft.set($any($event.target).value)"
+        (input)="draft.set(draftInput.value)"
         [disabled]="sending()"
       ></textarea>
       @if (composerHint()) {
