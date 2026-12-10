@@ -14,8 +14,18 @@ public sealed class HelpRequestMessageHandler(ILogger<HelpRequestMessageHandler>
     public async Task HandleAsync(MessageEnvelope<HelpRequestCreatedMessage> message, CancellationToken cancellationToken)
     {
         var payload = message.Payload;
-        if (await requestRepository.IsSessionDeletedAsync(payload.SessionId, cancellationToken)) return;
-        if (await requestRepository.ExistsAsync(payload.HelpRequestId, cancellationToken)) return;
+        if (await requestRepository.IsSessionDeletedAsync(payload.SessionId, cancellationToken))
+        {
+            logger.LogDebug("Mimir ignored help request {HelpRequestId} because session {SessionId} was deleted.",
+                payload.HelpRequestId, payload.SessionId);
+            return;
+        }
+        if (await requestRepository.ExistsAsync(payload.HelpRequestId, cancellationToken))
+        {
+            logger.LogDebug("Mimir ignored duplicate help request {HelpRequestId} for session {SessionId}.",
+                payload.HelpRequestId, payload.SessionId);
+            return;
+        }
         var request = HelpRequest.Create(payload.HelpRequestId, payload.SessionId, payload.Generation, payload.Message);
 
         var waiting = await requestRepository.GetWaitingAsync(payload.SessionId, payload.Generation, cancellationToken);
@@ -31,9 +41,22 @@ public sealed class HelpRequestMessageHandler(ILogger<HelpRequestMessageHandler>
             _ => (null, null)
         };
 
-        if (await requestRepository.TryAddAsync(request, generalization, reply, cancellationToken))
-            logger.LogInformation("Mimir stored help request {HelpRequestId} for session {SessionId} generation {Generation}.",
-                payload.HelpRequestId, payload.SessionId, payload.Generation);
+        var result = await requestRepository.TryAddAsync(request, generalization, reply, cancellationToken);
+        switch (result)
+        {
+            case AddHelpRequestResult.Added:
+                logger.LogInformation("Mimir stored help request {HelpRequestId} for session {SessionId} generation {Generation}.",
+                    payload.HelpRequestId, payload.SessionId, payload.Generation);
+                break;
+            case AddHelpRequestResult.AlreadyExists:
+                logger.LogDebug("Mimir ignored duplicate help request {HelpRequestId} for session {SessionId}.",
+                    payload.HelpRequestId, payload.SessionId);
+                break;
+            case AddHelpRequestResult.SessionDeleted:
+                logger.LogDebug("Mimir ignored help request {HelpRequestId} because session {SessionId} was deleted.",
+                    payload.HelpRequestId, payload.SessionId);
+                break;
+        }
     }
 
     private static GeneralizationCandidate[] Candidates(IEnumerable<Generalization> generalizations,

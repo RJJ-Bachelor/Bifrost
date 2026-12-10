@@ -50,29 +50,30 @@ public sealed class HelpRequestRepository(MimirRequestDbContext dbContext, TimeP
     private static bool IsDeletedSession(DbUpdateException exception) => exception.InnerException is PostgresException
         { SqlState: PostgresErrorCodes.CheckViolation, ConstraintName: "deleted_session_data" };
 
-    public async Task<bool> TryAddAsync(HelpRequest request, Generalization? generalization, OutgoingMessage? reply,
+    public async Task<AddHelpRequestResult> TryAddAsync(HelpRequest request, Generalization? generalization, OutgoingMessage? reply,
         CancellationToken cancellationToken)
     {
-        if (await dbContext.Requests.AnyAsync(existing => existing.Id == request.Id, cancellationToken)) return false;
+        if (await dbContext.Requests.AnyAsync(existing => existing.Id == request.Id, cancellationToken))
+            return AddHelpRequestResult.AlreadyExists;
         if (generalization is not null) dbContext.Generalizations.Add(generalization);
         dbContext.Requests.Add(request);
         if (reply is not null) dbContext.Outbox.Add(OutboxMessage.Create(reply, timeProvider.GetUtcNow()));
         try
         {
             await dbContext.SaveChangesAsync(cancellationToken);
-            return true;
+            return AddHelpRequestResult.Added;
         }
         catch (DbUpdateException exception) when (IsDeletedSession(exception))
         {
             dbContext.ChangeTracker.Clear();
-            return false;
+            return AddHelpRequestResult.SessionDeleted;
         }
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException
             { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "PK_requests" })
         {
             // The original request, generalization and reply were committed together. A redelivery needs no new reply.
             dbContext.ChangeTracker.Clear();
-            return false;
+            return AddHelpRequestResult.AlreadyExists;
         }
     }
 

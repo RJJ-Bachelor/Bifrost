@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Storage;
 using Npgsql;
+using MimirService.Application.Repositories;
 using MimirService.Domain.Entities;
 using MimirService.Infrastructure.Persistence;
 using MimirService.Infrastructure.Repositories;
@@ -37,7 +38,8 @@ public sealed class MimirSessionDeletionTests
             if (writerFirst)
             {
                 var writer = new HelpRequestRepository(owner, TimeProvider.System);
-                Assert.True(await writer.TryAddAsync(HelpRequest.Create(Guid.NewGuid(), sessionId, 1, "Question"), null, null, token));
+                Assert.Equal(AddHelpRequestResult.Added,
+                    await writer.TryAddAsync(HelpRequest.Create(Guid.NewGuid(), sessionId, 1, "Question"), null, null, token));
                 competing = repository.DeleteSessionDataAsync(sessionId, null, token);
             }
             else
@@ -57,11 +59,48 @@ public sealed class MimirSessionDeletionTests
             }
             await transaction.CommitAsync(token);
             await competing.WaitAsync(token);
-            if (!writerFirst) Assert.False(await (Task<bool>)competing);
+            if (!writerFirst) Assert.Equal(AddHelpRequestResult.SessionDeleted, await (Task<AddHelpRequestResult>)competing);
             await using var verify = new MimirRequestDbContext(options);
             Assert.False(await verify.Requests.AnyAsync(item => item.SessionId == sessionId, token));
             Assert.True(await verify.Set<DeletedSession>().AnyAsync(item => item.SessionId == sessionId, token));
         }
+    }
+
+    [SessionDeletionPostgresFact]
+    public async Task DuplicateRequestReturnsAlreadyExistsWithoutAddingGeneralizationOrReply()
+    {
+        await using var database = new PostgresTestDatabase("mimir_duplicate_test");
+        await database.InitializeAsync(Environment.GetEnvironmentVariable("BIFROST_TEST_POSTGRES")!);
+        var options = new DbContextOptionsBuilder<MimirRequestDbContext>().UseNpgsql(database.ConnectionString).Options;
+        var sessionId = Guid.NewGuid();
+        var requestId = Guid.NewGuid();
+        await using (var original = new MimirRequestDbContext(options))
+        {
+            await original.Database.MigrateAsync();
+            var repository = new HelpRequestRepository(original, TimeProvider.System);
+            Assert.Equal(AddHelpRequestResult.Added,
+                await repository.TryAddAsync(HelpRequest.Create(requestId, sessionId, 1, "Original question"), null, null, default));
+        }
+        await using (var duplicate = new MimirRequestDbContext(options))
+        {
+            var generalization = Generalization.Create(Guid.NewGuid(), sessionId, 1, "Question", DateTimeOffset.UtcNow);
+            var request = HelpRequest.Create(requestId, sessionId, 1, "Duplicate question");
+            request.LinkToGeneralization(generalization);
+            var reply = new OutgoingMessage(Guid.NewGuid(),
+                new GeneralizedCreatedMessage(generalization.Id, sessionId, 1, "Question", [request.Id, Guid.NewGuid()]),
+                MessageRoutes.Requests, MessageRoutes.GeneralizedCreated);
+            var repository = new HelpRequestRepository(duplicate, TimeProvider.System);
+            Assert.Equal(AddHelpRequestResult.AlreadyExists,
+                await repository.TryAddAsync(request, generalization, reply, default));
+        }
+        await using var verify = new MimirRequestDbContext(options);
+        var stored = Assert.Single(await verify.Requests.ToArrayAsync());
+        Assert.Equal(requestId, stored.Id);
+        Assert.Equal("Original question", stored.Message);
+        Assert.Null(stored.GeneralizationId);
+        Assert.Empty(await verify.Generalizations.ToArrayAsync());
+        Assert.Empty(await verify.Outbox.ToArrayAsync());
+        Assert.Empty(await verify.Set<DeletedSession>().ToArrayAsync());
     }
 
     [SessionDeletionPostgresFact]
@@ -86,9 +125,11 @@ public sealed class MimirSessionDeletionTests
                 var reply = new OutgoingMessage(Guid.NewGuid(),
                     new GeneralizedCreatedMessage(generalization.Id, sessionId, generation, "Question", [request.Id, Guid.NewGuid()]),
                     MessageRoutes.Requests, MessageRoutes.GeneralizedCreated);
-                Assert.True(await repository.TryAddAsync(request, generalization, reply, default));
+                Assert.Equal(AddHelpRequestResult.Added,
+                    await repository.TryAddAsync(request, generalization, reply, default));
             }
-            Assert.True(await repository.TryAddAsync(HelpRequest.Create(Guid.NewGuid(), otherId, 1, "Keep question"), null, null, default));
+            Assert.Equal(AddHelpRequestResult.Added,
+                await repository.TryAddAsync(HelpRequest.Create(Guid.NewGuid(), otherId, 1, "Keep question"), null, null, default));
             Assert.Equal((2, 2), await repository.DeleteSessionDataAsync(sessionId, null, default));
             Assert.Equal((0, 0), await repository.DeleteSessionDataAsync(sessionId, null, default));
         }
@@ -102,7 +143,8 @@ public sealed class MimirSessionDeletionTests
                 MessageRoutes.Requests, MessageRoutes.GeneralizedCreated);
             var repository = new HelpRequestRepository(delayed, TimeProvider.System);
             Assert.True(await repository.IsSessionDeletedAsync(sessionId, default));
-            Assert.False(await repository.TryAddAsync(request, generalization, reply, default));
+            Assert.Equal(AddHelpRequestResult.SessionDeleted,
+                await repository.TryAddAsync(request, generalization, reply, default));
         }
         await using var verify = new MimirRequestDbContext(options);
         Assert.Equal(otherId, Assert.Single(await verify.Requests.ToArrayAsync()).SessionId);

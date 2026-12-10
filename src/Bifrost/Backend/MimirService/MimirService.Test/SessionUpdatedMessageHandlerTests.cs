@@ -122,7 +122,7 @@ public sealed class SessionUpdatedMessageHandlerTests
         public Task<Generalization?> GetGeneralizationAsync(Guid id, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
         public Task SaveChangesAsync(CancellationToken cancellationToken) => throw new NotSupportedException();
-        public Task<bool> TryAddAsync(HelpRequest request, Generalization? generalization, OutgoingMessage? reply,
+        public Task<AddHelpRequestResult> TryAddAsync(HelpRequest request, Generalization? generalization, OutgoingMessage? reply,
             CancellationToken cancellationToken) => throw new NotSupportedException();
     }
 }
