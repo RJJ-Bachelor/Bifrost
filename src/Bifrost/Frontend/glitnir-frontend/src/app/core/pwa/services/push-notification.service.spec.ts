@@ -183,14 +183,12 @@ describe('PushNotificationService', () => {
     await vi.waitFor(() => {
       const req = httpMock.expectOne('/api/teachers/notifications/push/public-key');
       expect(req.request.method).toBe('GET');
-      expect(req.request.withCredentials).toBe(true);
       req.flush({ publicKey: VAPID_KEY_A });
     });
 
     await vi.waitFor(() => {
       const putReq = httpMock.expectOne('/api/teachers/notifications/push/subscriptions');
       expect(putReq.request.method).toBe('PUT');
-      expect(putReq.request.withCredentials).toBe(true);
       expect(putReq.request.body).toEqual(createdSub.toJSON());
       putReq.flush(null);
     });

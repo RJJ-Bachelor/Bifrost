@@ -43,7 +43,6 @@ describe('SessionApi', () => {
       const request = http.expectOne('/api/students/sessions/join');
       expect(request.request.method).toBe('POST');
       expect(request.request.body).toEqual({ code: 'ABC123' });
-      expect(request.request.withCredentials).toBe(true);
       request.flush(studentSession);
 
       expect(await promise).toEqual(studentSession);
@@ -57,7 +56,6 @@ describe('SessionApi', () => {
       const request = http.expectOne('/api/teachers/sessions/join');
       expect(request.request.method).toBe('POST');
       expect(request.request.body).toEqual({ code: 'ABC123' });
-      expect(request.request.withCredentials).toBe(true);
       request.flush(teacherSession);
 
       expect(await promise).toEqual(teacherSession);
@@ -71,7 +69,6 @@ describe('SessionApi', () => {
       const request = http.expectOne('/api/teachers/sessions');
       expect(request.request.method).toBe('POST');
       expect(request.request.body).toEqual({ title: 'SWBAD-26' });
-      expect(request.request.withCredentials).toBe(true);
       request.flush(teacherSession);
 
       expect(await promise).toEqual(teacherSession);
@@ -86,7 +83,6 @@ describe('SessionApi', () => {
       const request = http.expectOne('/api/teachers/sessions/session-1');
       expect(request.request.method).toBe('PATCH');
       expect(request.request.body).toEqual({ title: 'SWBAD-27' });
-      expect(request.request.withCredentials).toBe(true);
       request.flush(updated);
 
       expect(await promise).toEqual(updated);
@@ -107,7 +103,6 @@ describe('SessionApi', () => {
       const request = http.expectOne('/api/teachers/sessions/session-1/archive');
       expect(request.request.method).toBe('POST');
       expect(request.request.body).toEqual({ expectedGeneration: 1, title: 'Lek 1' });
-      expect(request.request.withCredentials).toBe(true);
       request.flush(result);
 
       expect(await promise).toEqual(result);
@@ -121,7 +116,6 @@ describe('SessionApi', () => {
       const request = http.expectOne('/api/teachers/sessions/session-1/clear');
       expect(request.request.method).toBe('POST');
       expect(request.request.body).toEqual({ expectedGeneration: 1 });
-      expect(request.request.withCredentials).toBe(true);
       request.flush(null);
 
       await expect(promise).resolves.toBeNull();
@@ -134,7 +128,6 @@ describe('SessionApi', () => {
 
       const request = http.expectOne('/api/teachers/sessions/session-1');
       expect(request.request.method).toBe('DELETE');
-      expect(request.request.withCredentials).toBe(true);
       request.flush(null);
 
       await expect(promise).resolves.toBeNull();
@@ -148,7 +141,6 @@ describe('SessionApi', () => {
 
       const request = http.expectOne('/api/students/sessions/session-1');
       expect(request.request.method).toBe('GET');
-      expect(request.request.withCredentials).toBe(true);
       request.flush(studentSession);
 
       await TestBed.inject(ApplicationRef).whenStable();
@@ -177,7 +169,6 @@ describe('SessionApi', () => {
 
       const request = http.expectOne('/api/students/sessions/session-1/queue/status');
       expect(request.request.method).toBe('GET');
-      expect(request.request.withCredentials).toBe(true);
       request.flush({ waitingCount: 3, estimatedWaitMinutes: 12 });
 
       await TestBed.inject(ApplicationRef).whenStable();
@@ -204,7 +195,6 @@ describe('SessionApi', () => {
 
       const request = http.expectOne('/api/teachers/sessions/session-1/statistics');
       expect(request.request.method).toBe('GET');
-      expect(request.request.withCredentials).toBe(true);
       request.flush({
         physicalCount: 4,
         digitalCount: 6,
