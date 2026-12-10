@@ -335,3 +335,17 @@ When evaluating Pull Requests, the AI Reviewer must verify:
 - Global session deletion events trigger the removal of all associated help requests and generalizations across every generation in `MimirService`.
 - Repository implementations execute bulk delete operations via Entity Framework Core to efficiently remove session-scoped intelligence data.
 - Archived session events are logged by `MimirService` without triggering data deletion or modification.
+
+---
+
+## Update 2026-12-10
+
+- `glitnir-frontend` is now the only frontend: `Temp/TestFrontend` is deleted from the repository, the solution, and the Aspire AppHost, contradicting §4.6's "secondary `test-frontend` (port 7001 → 7003)" description. Glitnir keeps port 7000 (target 7002), and `HeimdallGateway`'s `Frontend:Url` now points at `http://localhost:7000`.
+- The Aspire AppHost SDK and hosting packages are upgraded to `17.0.1` (from `13.6.5`), and `aspire.config.json` pins `sdk.version` to `17.0.1`, superseding §4.6's "Aspire 13.6.4".
+- The `requests / request.updated` (`HelpRequestUpdatedIntegrationEvent`) and `requests / request.answered` (`HelpRequestAnsweredMessage`) rows in §4.3/§5 are retired: `HelpRequestChangedIntegrationEventHandler` no longer enqueues them, and the pre-declared queues `gna-request-updated` (Gna) and `mimir-request-answered` (Mimir) listed in §4.7 are removed. Migration `20261210130000_RetireUnusedRequestEvents` deletes only unpublished outbox rows on those routes, retaining published history.
+- Session deletion is now a cross-module cleanup in EirService instead of a no-op: the Sessions module emits internal commands on new routes `eir.participants.delete-session` and `eir.knowledgebase.delete-session`, and HelpRequests deletes requests, conversation messages, archived conversations, request-number counters and queue messages for the session across all generations.
+- Shared `SessionDataCleanup` (`Shared.Infrastructure`) is the new coordination primitive: it takes a per-session PostgreSQL advisory lock (`pg_advisory_xact_lock` on `session-data:{sessionId}`) before session-scoped writes and deletes outbox/inbox rows whose JSON payloads reference the session, keeping `session.updated` inbox receipts.
+- A shared `deleted_sessions` tombstone table, created through the versioned `DeletedSessionMigrationV1` migration, installs a `reject_deleted_session_data` database trigger on Gna (`notifications`) and Mimir (`requests`, `generalizations`) that rejects late inserts/updates for deleted sessions with SQLSTATE `23514` / constraint `deleted_session_data`.
+- Gna deletes stored notifications and their pending notification-delivery outbox rows when a session is deleted (via `SessionChangedSubscriber` on `Deleted`) while preserving `push_subscriptions`, and `NotificationRepository` skips staging notifications for tombstoned sessions.
+- Mimir refuses late help requests and generalizations for deleted sessions (`IsSessionDeletedAsync` plus the trigger) and writes the session id into `deleted_sessions` when `DeleteSessionDataAsync` removes all data.
+- Gna's `NotificationOutboxDispatcher` now schedules retries with explicit backoff (`NextAttemptAtUtc`, `FailureCount`, `LastError`) and parks messages: malformed or structurally invalid delivery payloads are dead-lettered (`DeadLetteredAtUtc`) and are only retried after an explicit `Requeue`.
