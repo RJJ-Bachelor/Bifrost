@@ -27,8 +27,10 @@ export class TeacherSessions {
 
   protected readonly settingsDialogOpen = signal(false);
   protected readonly joinDialogOpen = signal(false);
+  protected readonly joining = signal(false);
   protected readonly joinError = signal<string | null>(null);
   protected readonly createDialogOpen = signal(false);
+  protected readonly creating = signal(false);
   protected readonly createError = signal<string | null>(null);
   protected readonly createSuccess = signal(false);
   protected readonly createdSession = signal<TeacherSessionDetail | null>(null);
@@ -81,26 +83,40 @@ export class TeacherSessions {
   }
 
   protected joinSession(code: string): void {
+    if (this.joining()) return;
+
+    this.joining.set(true);
+    this.joinError.set(null);
+
     this.sessionApi.joinTeacherSession(code).subscribe({
       next: () => {
+        this.joining.set(false);
         this.closeJoinDialog();
         this.sessions.reload();
       },
       error: () => {
+        this.joining.set(false);
         this.joinError.set('Forkert kode – prøv igen');
       },
     });
   }
 
   protected createSession(title: string): void {
+    if (this.creating()) return;
+
+    this.creating.set(true);
+    this.createError.set(null);
+
     this.sessionApi.createSession(title).subscribe({
       next: (session) => {
+        this.creating.set(false);
         this.createDialogOpen.set(false);
         this.createdSession.set(session);
         this.createSuccess.set(true);
         this.sessions.reload();
       },
       error: () => {
+        this.creating.set(false);
         this.createError.set('Kunne ikke oprette sessionen. Prøv igen.');
       },
     });
