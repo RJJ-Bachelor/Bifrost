@@ -103,7 +103,6 @@ describe('HelpRequestApi', () => {
         message: 'Hvordan starter jeg Docker?',
         helpType: 'physical',
       });
-      expect(req.request.withCredentials).toBe(true);
       req.flush(request);
 
       expect(await promise).toEqual(request);
@@ -195,7 +194,6 @@ describe('HelpRequestApi', () => {
 
       const req = http.expectOne('/api/students/sessions/session-1/queue');
       expect(req.request.method).toBe('GET');
-      expect(req.request.withCredentials).toBe(true);
       req.flush({ ownRequestId: 'request-1' });
 
       await TestBed.inject(ApplicationRef).whenStable();
@@ -275,7 +273,6 @@ describe('HelpRequestApi', () => {
       const req = http.expectOne('/api/students/requests/request-1/status');
       expect(req.request.method).toBe('PATCH');
       expect(req.request.body).toEqual({ action: 'Cancel' });
-      expect(req.request.withCredentials).toBe(true);
       req.flush({ ...request, status: 'cancelled' });
 
       expect((await promise).status).toBe('cancelled');
@@ -289,7 +286,6 @@ describe('HelpRequestApi', () => {
       const req = http.expectOne('/api/students/requests/request-1/faq');
       expect(req.request.method).toBe('PATCH');
       expect(req.request.body).toEqual({ accept: true });
-      expect(req.request.withCredentials).toBe(true);
       req.flush(rawDetail());
 
       const detail = await promise;
@@ -305,7 +301,6 @@ describe('HelpRequestApi', () => {
       const req = http.expectOne('/api/students/requests/request-1/messages');
       expect(req.request.method).toBe('POST');
       expect(req.request.body).toEqual({ text: 'Follow up' });
-      expect(req.request.withCredentials).toBe(true);
       req.flush(rawDetail());
 
       const detail = await promise;
@@ -320,7 +315,6 @@ describe('HelpRequestApi', () => {
 
       const req = http.expectOne('/api/teachers/sessions/session-1/queue/take-next');
       expect(req.request.method).toBe('POST');
-      expect(req.request.withCredentials).toBe(true);
       req.flush({ id: 'request-1' });
 
       expect(await promise).toEqual({ id: 'request-1' });
@@ -343,7 +337,6 @@ describe('HelpRequestApi', () => {
 
       const req = http.expectOne('/api/teachers/requests/request-1');
       expect(req.request.method).toBe('GET');
-      expect(req.request.withCredentials).toBe(true);
       req.flush(rawDetail());
 
       await TestBed.inject(ApplicationRef).whenStable();
@@ -410,7 +403,6 @@ describe('HelpRequestApi', () => {
       const req = http.expectOne('/api/teachers/requests/request-1/messages');
       expect(req.request.method).toBe('POST');
       expect(req.request.body).toEqual({ text: 'A shared answer', question: 'Revised question' });
-      expect(req.request.withCredentials).toBe(true);
       req.flush(rawDetail());
 
       const detail = await promise;
@@ -440,7 +432,6 @@ describe('HelpRequestApi', () => {
       const req = http.expectOne('/api/teachers/requests/request-1/status');
       expect(req.request.method).toBe('PATCH');
       expect(req.request.body).toEqual({ action: expected });
-      expect(req.request.withCredentials).toBe(true);
       req.flush(rawDetail());
 
       await promise;

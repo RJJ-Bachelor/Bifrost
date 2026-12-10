@@ -180,29 +180,17 @@ export class HelpRequestApi {
   private readonly http = inject(HttpClient);
 
   getStudentRequests(sessionId: () => string): HttpResourceRef<HelpRequest[]> {
-    return httpResource<HelpRequest[]>(
-      () => ({
-        url: `/api/students/requests?sessionId=${sessionId()}`,
-        method: 'GET',
-        withCredentials: true,
-      }),
-      {
-        defaultValue: [],
-        parse: (raw) => (raw as HelpRequestSummaryDto[]).map(mapSummary),
-      },
-    );
+    return httpResource<HelpRequest[]>(() => `/api/students/requests?sessionId=${sessionId()}`, {
+      defaultValue: [],
+      parse: (raw) => (raw as HelpRequestSummaryDto[]).map(mapSummary),
+    });
   }
 
   getStudentRequest(id: () => string | null): HttpResourceRef<HelpRequestDetail | undefined> {
     return httpResource<HelpRequestDetail>(
       () => {
         const requestId = id();
-        if (requestId === null) return undefined;
-        return {
-          url: `/api/students/requests/${requestId}`,
-          method: 'GET',
-          withCredentials: true,
-        };
+        return requestId === null ? undefined : `/api/students/requests/${requestId}`;
       },
       {
         parse: (raw) => mapDetail(raw as HelpRequestDetailDto),
@@ -211,94 +199,71 @@ export class HelpRequestApi {
   }
 
   getStudentQueue(sessionId: () => string): HttpResourceRef<StudentQueue> {
-    return httpResource<StudentQueue>(
-      () => ({
-        url: `/api/students/sessions/${sessionId()}/queue`,
-        method: 'GET',
-        withCredentials: true,
-      }),
-      {
-        defaultValue: {
-          sessionId: '',
-          generation: 0,
-          waitingCount: 0,
-          unreservedWaitingCount: 0,
-          ownRequestId: null,
-          position: null,
-          estimatedWaitMinutes: null,
-          requestNumber: null,
-          displayNumber: null,
-        },
+    return httpResource<StudentQueue>(() => `/api/students/sessions/${sessionId()}/queue`, {
+      defaultValue: {
+        sessionId: '',
+        generation: 0,
+        waitingCount: 0,
+        unreservedWaitingCount: 0,
+        ownRequestId: null,
+        position: null,
+        estimatedWaitMinutes: null,
+        requestNumber: null,
+        displayNumber: null,
       },
-    );
+    });
   }
 
   createHelpRequest(sessionId: string, input: CreateHelpRequestInput): Observable<HelpRequest> {
-    return this.http.post<HelpRequest>(`/api/students/sessions/${sessionId}/requests`, input, { withCredentials: true });
+    return this.http.post<HelpRequest>(`/api/students/sessions/${sessionId}/requests`, input);
   }
 
   cancelRequest(requestId: string): Observable<HelpRequest> {
-    return this.http.patch<HelpRequest>(`/api/students/requests/${requestId}/status`, { action: 'Cancel' }, { withCredentials: true });
+    return this.http.patch<HelpRequest>(`/api/students/requests/${requestId}/status`, { action: 'Cancel' });
   }
 
   respondToFaq(requestId: string, accept: boolean): Observable<HelpRequestDetail> {
-    return this.http
-      .patch<HelpRequestDetailDto>(`/api/students/requests/${requestId}/faq`, { accept }, { withCredentials: true })
-      .pipe(map((dto) => mapDetail(dto)));
+    return this.http.patch<HelpRequestDetailDto>(`/api/students/requests/${requestId}/faq`, { accept }).pipe(map((dto) => mapDetail(dto)));
   }
 
   addStudentMessage(requestId: string, text: string): Observable<HelpRequestDetail> {
-    return this.http
-      .post<HelpRequestDetailDto>(`/api/students/requests/${requestId}/messages`, { text }, { withCredentials: true })
-      .pipe(map((dto) => mapDetail(dto)));
+    return this.http.post<HelpRequestDetailDto>(`/api/students/requests/${requestId}/messages`, { text }).pipe(map((dto) => mapDetail(dto)));
   }
 
   getTeacherQueue(sessionId: () => string): HttpResourceRef<TeacherQueue> {
-    return httpResource<TeacherQueue>(
-      () => ({
-        url: `/api/teachers/sessions/${sessionId()}/queue`,
-        method: 'GET',
-        withCredentials: true,
-      }),
-      {
-        defaultValue: {
-          waitingCount: 0,
-          unreservedWaitingCount: 0,
-          generation: 0,
-          frontQueuedAt: null,
-          estimatedWaitMinutes: null,
-          myReservedRequestId: null,
-        },
-        parse: (raw) => {
-          const dto = raw as TeacherQueueDto;
-          const requests = dto.requests ?? [];
-          return {
-            waitingCount: dto.waitingCount,
-            unreservedWaitingCount: dto.unreservedWaitingCount,
-            generation: dto.generation,
-            frontQueuedAt: requests.at(0)?.queuedAt ?? null,
-            estimatedWaitMinutes: dto.estimatedWaitMinutes ?? null,
-            myReservedRequestId: dto.myReservedRequestId,
-          };
-        },
+    return httpResource<TeacherQueue>(() => `/api/teachers/sessions/${sessionId()}/queue`, {
+      defaultValue: {
+        waitingCount: 0,
+        unreservedWaitingCount: 0,
+        generation: 0,
+        frontQueuedAt: null,
+        estimatedWaitMinutes: null,
+        myReservedRequestId: null,
       },
-    );
+      parse: (raw) => {
+        const dto = raw as TeacherQueueDto;
+        const requests = dto.requests ?? [];
+        return {
+          waitingCount: dto.waitingCount,
+          unreservedWaitingCount: dto.unreservedWaitingCount,
+          generation: dto.generation,
+          frontQueuedAt: requests.at(0)?.queuedAt ?? null,
+          estimatedWaitMinutes: dto.estimatedWaitMinutes ?? null,
+          myReservedRequestId: dto.myReservedRequestId,
+        };
+      },
+    });
   }
 
   takeNext(sessionId: string): Observable<TeacherHelpRequest | null> {
-    return this.http.post<TeacherHelpRequest | null>(`/api/teachers/sessions/${sessionId}/queue/take-next`, null, { withCredentials: true });
+    return this.http.post<TeacherHelpRequest | null>(`/api/teachers/sessions/${sessionId}/queue/take-next`, null);
   }
 
   getTeacherRequest(id: () => string | null): HttpResourceRef<HelpRequestDetail | undefined> {
     return httpResource<HelpRequestDetail>(
       () => {
         const requestId = id();
-        if (requestId === null) return undefined;
-        return {
-          url: `/api/teachers/requests/${requestId}`,
-          method: 'GET',
-          withCredentials: true,
-        };
+        return requestId === null ? undefined : `/api/teachers/requests/${requestId}`;
       },
       {
         parse: (raw) => mapDetail(raw as HelpRequestDetailDto),
@@ -307,14 +272,12 @@ export class HelpRequestApi {
   }
 
   answerTeacherRequest(requestId: string, text: string, question?: string): Observable<HelpRequestDetail> {
-    return this.http
-      .post<HelpRequestDetailDto>(`/api/teachers/requests/${requestId}/messages`, { text, question }, { withCredentials: true })
-      .pipe(map((dto) => mapDetail(dto)));
+    return this.http.post<HelpRequestDetailDto>(`/api/teachers/requests/${requestId}/messages`, { text, question }).pipe(map((dto) => mapDetail(dto)));
   }
 
   changeTeacherStatus(requestId: string, action: TeacherStatusAction): Observable<HelpRequestDetail> {
     return this.http
-      .patch<HelpRequestDetailDto>(`/api/teachers/requests/${requestId}/status`, { action: STATUS_ACTION_MAP[action] }, { withCredentials: true })
+      .patch<HelpRequestDetailDto>(`/api/teachers/requests/${requestId}/status`, { action: STATUS_ACTION_MAP[action] })
       .pipe(map((dto) => mapDetail(dto)));
   }
 }

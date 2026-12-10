@@ -110,7 +110,6 @@ export class PushNotificationService {
           await firstValueFrom(
             this.http.request('DELETE', `${this.apiUrl(role)}/subscriptions`, {
               body: { endpoint: subscription.endpoint },
-              withCredentials: true,
             }),
           );
         } catch {
@@ -179,20 +178,12 @@ export class PushNotificationService {
   }
 
   private async fetchPublicKey(role: UserRole): Promise<string> {
-    const response = await firstValueFrom(
-      this.http.get<PublicKeyResponse>(`${this.apiUrl(role)}/public-key`, {
-        withCredentials: true,
-      }),
-    );
+    const response = await firstValueFrom(this.http.get<PublicKeyResponse>(`${this.apiUrl(role)}/public-key`));
     return response.publicKey;
   }
 
   private async sendSubscriptionToBackend(role: UserRole, subscription: PushSubscription): Promise<void> {
-    await firstValueFrom(
-      this.http.put(`${this.apiUrl(role)}/subscriptions`, subscription.toJSON(), {
-        withCredentials: true,
-      }),
-    );
+    await firstValueFrom(this.http.put(`${this.apiUrl(role)}/subscriptions`, subscription.toJSON()));
   }
 
   private apiUrl(role: UserRole): string {

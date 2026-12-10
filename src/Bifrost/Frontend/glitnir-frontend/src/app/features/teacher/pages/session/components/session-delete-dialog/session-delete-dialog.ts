@@ -33,6 +33,8 @@ export class SessionDeleteDialog {
     if (this.deleting()) return;
 
     this.deleting.set(true);
+    this.error.set(null);
+
     this.sessionApi.deleteSession(this.sessionId()).subscribe({
       next: () => {
         this.deleting.set(false);

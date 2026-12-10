@@ -34,7 +34,6 @@ describe('FaqApi', () => {
 
       const req = http.expectOne('/api/students/sessions/session-1/faqs');
       expect(req.request.method).toBe('GET');
-      expect(req.request.withCredentials).toBe(true);
       req.flush([
         {
           id: 'faq-1',
@@ -78,7 +77,6 @@ describe('FaqApi', () => {
 
       const req = http.expectOne('/api/teachers/sessions/session-1/faqs');
       expect(req.request.method).toBe('POST');
-      expect(req.request.withCredentials).toBe(true);
       expect(req.request.body).toEqual({
         question: 'Hvad er Docker?',
         answer: 'Et container-værktøj.',

@@ -123,11 +123,7 @@ export class ArchiveApi {
     return httpResource<SessionArchiveDetail>(
       () => {
         const audience = viewerRole() === 'teacher' ? 'teachers' : 'students';
-        return {
-          url: `/api/${audience}/sessions/${sessionId()}/archives/${archiveId()}`,
-          method: 'GET' as const,
-          withCredentials: true,
-        };
+        return `/api/${audience}/sessions/${sessionId()}/archives/${archiveId()}`;
       },
       {
         parse: (raw) => mapDetail(raw as SessionArchiveDetailDto),

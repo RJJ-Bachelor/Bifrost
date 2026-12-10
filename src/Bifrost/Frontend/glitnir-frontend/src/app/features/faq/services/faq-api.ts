@@ -31,11 +31,7 @@ export class FaqApi {
         // generation signal inside the request factory re-fetches the FAQ
         // automatically when the session advances to a new generation.
         void generation();
-        return {
-          url: `/api/students/sessions/${sessionId()}/faqs`,
-          method: 'GET',
-          withCredentials: true,
-        };
+        return `/api/students/sessions/${sessionId()}/faqs`;
       },
       {
         defaultValue: [],
@@ -50,28 +46,21 @@ export class FaqApi {
   }
 
   getTeacherFaqs(sessionId: () => string): HttpResourceRef<FaqItem[]> {
-    return httpResource<FaqItem[]>(
-      () => ({
-        url: `/api/teachers/sessions/${sessionId()}/faqs`,
-        method: 'GET',
-        withCredentials: true,
-      }),
-      {
-        defaultValue: [],
-        parse: (raw) =>
-          (raw as FaqDto[])
-            .filter((item) => item.answer !== null)
-            .map((item) => ({
-              id: item.id,
-              question: item.question,
-              answer: item.answer ?? '',
-            })),
-      },
-    );
+    return httpResource<FaqItem[]>(() => `/api/teachers/sessions/${sessionId()}/faqs`, {
+      defaultValue: [],
+      parse: (raw) =>
+        (raw as FaqDto[])
+          .filter((item) => item.answer !== null)
+          .map((item) => ({
+            id: item.id,
+            question: item.question,
+            answer: item.answer ?? '',
+          })),
+    });
   }
 
   createFaq(sessionId: string, question: string, answer: string): Observable<FaqItem> {
-    return this.http.post<CreateFaqDto>(`/api/teachers/sessions/${sessionId}/faqs`, { question, answer }, { withCredentials: true }).pipe(
+    return this.http.post<CreateFaqDto>(`/api/teachers/sessions/${sessionId}/faqs`, { question, answer }).pipe(
       map((dto) => ({
         id: dto.id,
         question: dto.question,
