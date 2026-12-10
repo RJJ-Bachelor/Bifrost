@@ -17,6 +17,7 @@ public sealed class SessionNotificationCleanup(GnaNotificationDbContext database
                     (SELECT "Id"::text FROM notifications WHERE "SessionId" = {sessionId})
                 """, cancellationToken);
             await database.Notifications.Where(notification => notification.SessionId == sessionId).ExecuteDeleteAsync(cancellationToken);
+            // Gna does not persist incoming messages in an inbox.
             await SessionDataCleanup.DeleteMessagesAsync(database, sessionId, null, false, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
         });

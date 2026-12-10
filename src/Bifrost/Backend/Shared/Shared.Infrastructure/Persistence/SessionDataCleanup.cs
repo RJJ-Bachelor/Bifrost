@@ -23,9 +23,14 @@ public static class SessionDataCleanup
     {
         // Remove JSON payloads containing session content. Keep session.updated inbox receipts:
         // they contain identifiers and let repeated cleanup deliveries be recognised as duplicates.
-        if (schema is not (null or "helprequests" or "knowledgebase"))
-            throw new ArgumentOutOfRangeException(nameof(schema));
-        var prefix = schema is null || !IsPostgres(database) ? "" : $"\"{schema}\".";
+        var schemaPrefix = schema switch
+        {
+            null => "",
+            "helprequests" => "\"helprequests\".",
+            "knowledgebase" => "\"knowledgebase\".",
+            _ => throw new ArgumentOutOfRangeException(nameof(schema))
+        };
+        var prefix = schema is null || !IsPostgres(database) ? "" : schemaPrefix;
         var session = sessionId.ToString();
         var outboxSession = IsPostgres(database)
             ? "\"Payload\"::jsonb ->> 'sessionId'" : "json_extract(\"Payload\", '$.sessionId')";

@@ -98,6 +98,7 @@ public sealed class HelpRequestRepository(MimirRequestDbContext dbContext, TimeP
             // Requests reference generalizations, so they go first; the deletion and marker commit together.
             var deletedRequests = await requests.ExecuteDeleteAsync(cancellationToken);
             var deletedGeneralizations = await generalizations.ExecuteDeleteAsync(cancellationToken);
+            // Mimir does not persist incoming messages in an inbox.
             if (beforeGeneration is null)
                 await SessionDataCleanup.DeleteMessagesAsync(dbContext, sessionId, null, false, cancellationToken);
             await transaction.CommitAsync(cancellationToken);
