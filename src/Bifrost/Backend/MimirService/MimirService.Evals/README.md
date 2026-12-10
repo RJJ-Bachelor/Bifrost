@@ -105,6 +105,17 @@ dotnet run --project src/Bifrost/Backend/MimirService/MimirService.Evals -- --Ge
 - Resultatet skrives også som Markdown med tabeller i `results/<tidspunkt>-<model>.md`. Git ignorerer mappen, så kopiér de kørsler, der skal bruges i rapporten.
 - De korrekte `pair`-svar står til sidst sammen med `example` til den manuelle vurdering.
 
+## Testsæt
+
+`holdout-cases.json` er et testsæt med 30 cases i samme format. Casene er skrevet uden kendskab til prompten og er ikke brugt, mens den blev udviklet. Testsættet viser derfor, om prompten også virker på spørgsmål, den ikke er tilpasset efter:
+
+```powershell
+dotnet run --project src/Bifrost/Backend/MimirService/MimirService.Evals -- --Eval:Cases=holdout-cases.json
+```
+
+- Brug ikke testsættet, når prompten tilpasses. Rettes prompten efter testsættets fejl, måler det ikke længere, hvordan den klarer nye spørgsmål.
+- Nye cases til udviklingen lægges i `generalization-cases.json`.
+
 ## Nye cases
 
 - Spørgsmålene skal handle om software, undtagen i `off-topic`.

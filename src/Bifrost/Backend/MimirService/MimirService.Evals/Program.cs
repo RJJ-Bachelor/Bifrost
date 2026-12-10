@@ -12,7 +12,7 @@ using MimirService.Evals;
 using MimirService.Infrastructure;
 using MimirService.Infrastructure.Llm;
 
-// Runs generalization-cases.json against the real model. See README.md.
+// Runs generalization-cases.json, or the file in Eval:Cases, against the real model. See README.md.
 Console.OutputEncoding = Encoding.UTF8;
 
 var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
@@ -26,6 +26,7 @@ var builder = Host.CreateApplicationBuilder(new HostApplicationBuilderSettings
 builder.Configuration["Gemini:ApiKey"] ??= builder.Configuration["Parameters:gemini-api-key"];
 builder.Services.AddGeminiLlmClient(builder.Configuration);
 var delay = TimeSpan.FromSeconds(builder.Configuration.GetValue("Eval:DelaySeconds", 0.0));
+var casesFile = builder.Configuration["Eval:Cases"] ?? "generalization-cases.json";
 using var host = builder.Build();
 
 GeminiOptions gemini;
@@ -42,11 +43,11 @@ catch (OptionsValidationException exception)
 var llmClient = host.Services.GetRequiredService<ILlmClient>();
 var deciderLogger = host.Services.GetRequiredService<ILogger<GeneralizationDecider>>();
 var cases = JsonSerializer.Deserialize<List<EvalCase>>(
-    File.ReadAllText(Path.Combine(AppContext.BaseDirectory, "generalization-cases.json")),
+    File.ReadAllText(Path.Combine(AppContext.BaseDirectory, casesFile)),
     new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
 
 var startedAt = DateTimeOffset.Now;
-Console.WriteLine($"Model {string.Join(", ", gemini.Models)}, {cases.Count} cases");
+Console.WriteLine($"Model {string.Join(", ", gemini.Models)}, {cases.Count} cases from {casesFile}");
 var results = new List<EvalResult>();
 var retry = true;
 foreach (var evalCase in cases)
