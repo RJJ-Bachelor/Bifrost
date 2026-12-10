@@ -14,6 +14,7 @@ public sealed class HelpRequestMessageHandler(ILogger<HelpRequestMessageHandler>
     public async Task HandleAsync(MessageEnvelope<HelpRequestCreatedMessage> message, CancellationToken cancellationToken)
     {
         var payload = message.Payload;
+        if (await requestRepository.IsSessionDeletedAsync(payload.SessionId, cancellationToken)) return;
         if (await requestRepository.ExistsAsync(payload.HelpRequestId, cancellationToken)) return;
         var request = HelpRequest.Create(payload.HelpRequestId, payload.SessionId, payload.Generation, payload.Message);
 

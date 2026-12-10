@@ -22,6 +22,13 @@ namespace GnaService.Infrastructure.Persistence.Migrations
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("Shared.Infrastructure.Persistence.DeletedSession", b =>
+                {
+                    b.Property<Guid>("SessionId").HasColumnType("uuid");
+                    b.HasKey("SessionId");
+                    b.ToTable("deleted_sessions", (string)null);
+                });
+
             modelBuilder.Entity("GnaService.Domain.Entities.Notification", b =>
                 {
                     b.Property<Guid>("Id")

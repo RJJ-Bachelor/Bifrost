@@ -17,6 +17,9 @@ using Microsoft.Extensions.DependencyInjection.Extensions;
 using Npgsql;
 using Shared.Infrastructure.Persistence;
 using System.Data.Common;
+using EirService.Contracts.Messaging;
+using EirService.Contracts.Participants.DeleteSessionData;
+using Shared.Infrastructure.Persistence.Outbox;
 
 namespace EirService.Participants.Infrastructure;
 
@@ -31,6 +34,8 @@ public static class DependencyInjection
             postgres => postgres.MigrationsHistoryTable("__EFMigrationsHistory", "participants")));
         services.TryAddSingleton(TimeProvider.System);
         services.AddScoped<IParticipantRepository, ParticipantRepository>();
+        services.AddScoped<ICommandHandler<DeleteSessionParticipantsCommand>, DeleteSessionParticipantsCommandHandler>();
+        services.AddInternalCommand<DeleteSessionParticipantsCommand>(EirModuleRoutes.DeleteSessionParticipants);
         services.AddScoped<IStudentIdentityTransferRepository, StudentIdentityTransferRepository>();
         services.AddScoped<ICommandHandler<GetSessionTeacherIdsQuery, string[]>, GetSessionTeacherIdsQueryHandler>();
         services.AddScoped<ICommandHandler<GetSessionTeachersQuery, IReadOnlyList<SessionTeacher>>, GetSessionTeachersQueryHandler>();

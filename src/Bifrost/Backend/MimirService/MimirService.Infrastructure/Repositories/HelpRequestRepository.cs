@@ -5,11 +5,14 @@ using MimirService.Infrastructure.Persistence;
 using Npgsql;
 using Shared.Application.Messaging.Outbox;
 using Shared.Infrastructure.Persistence.Outbox;
+using Shared.Infrastructure.Persistence;
 
 namespace MimirService.Infrastructure.Repositories;
 
 public sealed class HelpRequestRepository(MimirRequestDbContext dbContext, TimeProvider timeProvider) : IHelpRequestRepository
 {
+    public Task<bool> IsSessionDeletedAsync(Guid sessionId, CancellationToken cancellationToken) =>
+        dbContext.Set<DeletedSession>().AnyAsync(session => session.SessionId == sessionId, cancellationToken);
     public Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken) =>
         dbContext.Requests.AnyAsync(existing => existing.Id == id, cancellationToken);
 
@@ -38,7 +41,14 @@ public sealed class HelpRequestRepository(MimirRequestDbContext dbContext, TimeP
     public Task<Generalization?> GetGeneralizationAsync(Guid id, CancellationToken cancellationToken) =>
         dbContext.Generalizations.SingleOrDefaultAsync(generalization => generalization.Id == id, cancellationToken);
 
-    public Task SaveChangesAsync(CancellationToken cancellationToken) => dbContext.SaveChangesAsync(cancellationToken);
+    public async Task SaveChangesAsync(CancellationToken cancellationToken)
+    {
+        try { await dbContext.SaveChangesAsync(cancellationToken); }
+        catch (DbUpdateException exception) when (IsDeletedSession(exception)) { dbContext.ChangeTracker.Clear(); }
+    }
+
+    private static bool IsDeletedSession(DbUpdateException exception) => exception.InnerException is PostgresException
+        { SqlState: PostgresErrorCodes.CheckViolation, ConstraintName: "deleted_session_data" };
 
     public async Task<bool> TryAddAsync(HelpRequest request, Generalization? generalization, OutgoingMessage? reply,
         CancellationToken cancellationToken)
@@ -52,6 +62,11 @@ public sealed class HelpRequestRepository(MimirRequestDbContext dbContext, TimeP
             await dbContext.SaveChangesAsync(cancellationToken);
             return true;
         }
+        catch (DbUpdateException exception) when (IsDeletedSession(exception))
+        {
+            dbContext.ChangeTracker.Clear();
+            return false;
+        }
         catch (DbUpdateException exception) when (exception.InnerException is PostgresException
             { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: "PK_requests" })
         {
@@ -64,17 +79,28 @@ public sealed class HelpRequestRepository(MimirRequestDbContext dbContext, TimeP
     public async Task<(int Requests, int Generalizations)> DeleteSessionDataAsync(Guid sessionId, int? beforeGeneration,
         CancellationToken cancellationToken)
     {
-        var requests = dbContext.Requests.Where(request => request.SessionId == sessionId);
-        var generalizations = dbContext.Generalizations.Where(generalization => generalization.SessionId == sessionId);
-        if (beforeGeneration is { } generation)
+        return await dbContext.Database.CreateExecutionStrategy().ExecuteAsync(async () =>
         {
-            requests = requests.Where(request => request.Generation < generation);
-            generalizations = generalizations.Where(generalization => generalization.Generation < generation);
-        }
+            await using var transaction = await dbContext.Database.BeginTransactionAsync(cancellationToken);
+            await SessionDataCleanup.LockAsync(dbContext, sessionId, cancellationToken);
+            if (beforeGeneration is null)
+                await dbContext.Database.ExecuteSqlInterpolatedAsync(
+                    $"INSERT INTO deleted_sessions (\"SessionId\") VALUES ({sessionId}) ON CONFLICT DO NOTHING", cancellationToken);
+            var requests = dbContext.Requests.Where(request => request.SessionId == sessionId);
+            var generalizations = dbContext.Generalizations.Where(generalization => generalization.SessionId == sessionId);
+            if (beforeGeneration is { } generation)
+            {
+                requests = requests.Where(request => request.Generation < generation);
+                generalizations = generalizations.Where(generalization => generalization.Generation < generation);
+            }
 
-        // Requests reference generalizations, so they go first. If the second delete fails, the redelivered message deletes the rest.
-        var deletedRequests = await requests.ExecuteDeleteAsync(cancellationToken);
-        var deletedGeneralizations = await generalizations.ExecuteDeleteAsync(cancellationToken);
-        return (deletedRequests, deletedGeneralizations);
+            // Requests reference generalizations, so they go first; the deletion and marker commit together.
+            var deletedRequests = await requests.ExecuteDeleteAsync(cancellationToken);
+            var deletedGeneralizations = await generalizations.ExecuteDeleteAsync(cancellationToken);
+            if (beforeGeneration is null)
+                await SessionDataCleanup.DeleteMessagesAsync(dbContext, sessionId, null, false, cancellationToken);
+            await transaction.CommitAsync(cancellationToken);
+            return (deletedRequests, deletedGeneralizations);
+        });
     }
 }

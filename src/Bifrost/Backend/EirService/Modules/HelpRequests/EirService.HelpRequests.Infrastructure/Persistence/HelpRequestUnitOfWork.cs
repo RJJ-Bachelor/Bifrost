@@ -7,6 +7,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Shared.Application.Persistence;
 using Shared.Infrastructure.Persistence.UnitOfWork;
+using Shared.Infrastructure.Persistence;
 
 namespace EirService.HelpRequests.Infrastructure.Persistence;
 
@@ -39,6 +40,8 @@ public sealed class HelpRequestUnitOfWork(EirRequestDbContext dbContext, TimePro
         await using var transaction = queuesToLock.Length > 0 && dbContext.Database.CurrentTransaction is null
             ? await dbContext.Database.BeginTransactionAsync(cancellationToken) : null;
         // Serialize request mutations with generation changes and queue entries.
+        foreach (var sessionId in queuesToLock.Select(queue => queue.SessionId).Distinct())
+            await SessionDataCleanup.LockAsync(dbContext, sessionId, cancellationToken);
         foreach (var queue in queuesToLock)
         {
             var queueKey = $"helprequests:{queue.SessionId}:{queue.Generation}";

@@ -6,6 +6,7 @@ namespace MimirService.Application.Repositories;
 public interface IHelpRequestRepository
 {
     Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken);
+    Task<bool> IsSessionDeletedAsync(Guid sessionId, CancellationToken cancellationToken);
 
     // The returned requests are tracked, so linking one to a generalization is saved by TryAddAsync.
     Task<IReadOnlyList<HelpRequest>> GetWaitingAsync(Guid sessionId, int generation, CancellationToken cancellationToken);

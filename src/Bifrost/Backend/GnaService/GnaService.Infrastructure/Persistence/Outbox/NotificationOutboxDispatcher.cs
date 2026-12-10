@@ -7,6 +7,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Shared.Application.Messaging;
 using Shared.Application.Messaging.Contracts;
+using Shared.Infrastructure.Persistence;
 
 namespace GnaService.Infrastructure.Persistence.Outbox;
 
@@ -84,6 +85,12 @@ public sealed class NotificationOutboxDispatcher(
             activity?.SetTag("messaging.message.id", message.MessageId);
             var notification = JsonSerializer.Deserialize<NotificationDeliveryRequestedMessage>(message.Payload, JsonOptions)
                 ?? throw new JsonException("The notification delivery payload is missing.");
+            if (notification.SessionId is { } sessionId && await dbContext.Set<DeletedSession>()
+                .AnyAsync(session => session.SessionId == sessionId, cancellationToken))
+            {
+                await dbContext.Outbox.Where(item => item.Id == messageId).ExecuteDeleteAsync(cancellationToken);
+                return true;
+            }
             await dispatcher.DispatchAsync(notification, cancellationToken);
             message.MarkPublished(timeProvider.GetUtcNow());
             await dbContext.SaveChangesAsync(cancellationToken);

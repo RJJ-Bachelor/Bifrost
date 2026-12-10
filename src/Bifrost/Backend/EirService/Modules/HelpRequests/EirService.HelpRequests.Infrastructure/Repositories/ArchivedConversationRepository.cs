@@ -4,6 +4,7 @@ using EirService.HelpRequests.Application.Repositories;
 using EirService.HelpRequests.Domain.Entities;
 using EirService.HelpRequests.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
+using Shared.Infrastructure.Persistence;
 
 namespace EirService.HelpRequests.Infrastructure.Repositories;
 
@@ -11,10 +12,28 @@ public sealed class ArchivedConversationRepository(EirRequestDbContext dbContext
 {
     private static readonly JsonSerializerOptions JsonOptions = new(JsonSerializerDefaults.Web);
 
+    public async Task DeleteSessionAsync(Guid sessionId, CancellationToken cancellationToken)
+    {
+        await using var transaction = dbContext.Database.CurrentTransaction is null
+            ? await dbContext.Database.BeginTransactionAsync(cancellationToken) : null;
+        await SessionDataCleanup.LockAsync(dbContext, sessionId, cancellationToken);
+        await dbContext.ArchivedConversations.Where(snapshot => snapshot.SessionId == sessionId)
+            .ExecuteDeleteAsync(cancellationToken);
+        // The database cascades from each request to its conversation messages.
+        await dbContext.Requests.Where(request => request.SessionId == sessionId).ExecuteDeleteAsync(cancellationToken);
+        await dbContext.Set<Dictionary<string, object>>("HelpRequestNumberCounter")
+            .Where(counter => EF.Property<Guid>(counter, "SessionId") == sessionId).ExecuteDeleteAsync(cancellationToken);
+        await SessionDataCleanup.DeleteMessagesAsync(dbContext, sessionId, "helprequests", true, cancellationToken);
+        if (transaction is not null) await transaction.CommitAsync(cancellationToken);
+    }
+
     public async Task ArchiveQueueAsync(Guid sessionId, int generation, CancellationToken cancellationToken)
     {
         await using var transaction = dbContext.Database.CurrentTransaction is null
             ? await dbContext.Database.BeginTransactionAsync(cancellationToken) : null;
+        await SessionDataCleanup.LockAsync(dbContext, sessionId, cancellationToken);
+        // Cleanup holds the same lock and removes the source requests as well as snapshots.
+        // A delayed archive therefore finds no requests after deletion has been cleaned up.
         var queueKey = $"helprequests:{sessionId}:{generation}";
         await dbContext.Database.ExecuteSqlInterpolatedAsync(
             $"SELECT pg_advisory_xact_lock(hashtextextended({queueKey}, 0))", cancellationToken);

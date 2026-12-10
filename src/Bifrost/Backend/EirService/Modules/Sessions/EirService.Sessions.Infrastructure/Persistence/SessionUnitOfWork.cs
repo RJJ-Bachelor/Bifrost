@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Shared.Application.Persistence;
 using Shared.Infrastructure.Persistence.UnitOfWork;
+using Shared.Infrastructure.Persistence;
 
 namespace EirService.Sessions.Infrastructure.Persistence;
 
@@ -27,6 +28,8 @@ public sealed class SessionUnitOfWork(EirSessionDbContext dbContext, TimeProvide
         await using var transaction = generations.Length > 0 && dbContext.Database.CurrentTransaction is null
             ? await dbContext.Database.BeginTransactionAsync(cancellationToken) : null;
         // Coordinate generation changes and deletion with queue writes, FAQ creation and archive cleanup.
+        foreach (var sessionId in generations.Select(generation => generation.SessionId).Distinct())
+            await SessionDataCleanup.LockAsync(dbContext, sessionId, cancellationToken);
         foreach (var generation in generations)
         {
             var queueKey = $"helprequests:{generation.SessionId}:{generation.Generation}";

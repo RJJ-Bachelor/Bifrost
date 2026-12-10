@@ -106,6 +106,16 @@ public sealed class HelpRequestMessageHandlerTests
             generalization.Question), candidate);
     }
 
+    [Fact]
+    public async Task DeletedSessionIsIgnoredBeforeCallingTheLlm()
+    {
+        var repository = new FakeRepository { SessionDeleted = true };
+        var decider = new RecordingDecider();
+        await Handler(repository, decider).HandleAsync(Message(), default);
+        Assert.Empty(repository.Added);
+        Assert.Equal(0, decider.Calls);
+    }
+
     private static HelpRequestMessageHandler Handler(FakeRepository repository) =>
         Handler(repository, new PlaceholderGeneralizationDecider());
 
@@ -120,6 +130,9 @@ public sealed class HelpRequestMessageHandlerTests
     private sealed class FakeRepository : IHelpRequestRepository
     {
         public List<(HelpRequest Request, Generalization? Generalization, OutgoingMessage? Reply)> Added { get; } = [];
+        public bool SessionDeleted { get; set; }
+        public Task<bool> IsSessionDeletedAsync(Guid sessionId, CancellationToken cancellationToken) => Task.FromResult(SessionDeleted);
+
         public Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken) =>
             Task.FromResult(Added.Any(added => added.Request.Id == id));
         public Task<IReadOnlyList<HelpRequest>> GetWaitingAsync(Guid sessionId, int generation, CancellationToken cancellationToken) =>
@@ -154,11 +167,13 @@ public sealed class HelpRequestMessageHandlerTests
 
     private sealed class RecordingDecider : IGeneralizationDecider
     {
+        public int Calls { get; private set; }
         public IReadOnlyList<GeneralizationCandidate> Candidates { get; private set; } = [];
 
         public Task<GeneralizationDecision> DecideAsync(string newQuestion,
             IReadOnlyList<GeneralizationCandidate> candidates, CancellationToken cancellationToken)
         {
+            Calls++;
             Candidates = candidates;
             return Task.FromResult(GeneralizationDecision.Standalone);
         }

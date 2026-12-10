@@ -577,7 +577,7 @@ public sealed partial class OutboxIntegrationTests : IAsyncLifetime
     }
 
     [PostgresFact]
-    public async Task InternalSessionChangesLogDeletionAndRemoveArchivedQueueWithoutRabbitMq()
+    public async Task InternalSessionChangesDeleteSessionRequestsWithoutRabbitMq()
     {
         await using var services = BuildServices("eir", includeSessions: true);
         var sessionId = Guid.NewGuid();
@@ -602,7 +602,7 @@ public sealed partial class OutboxIntegrationTests : IAsyncLifetime
         var logged = Assert.Single(helpRequestSessionUpdates.Messages);
         Assert.Contains(sessionId.ToString(), logged);
         Assert.Contains(updates.Single(update => update.EventType == SessionChangeType.Deleted).EventId.ToString(), logged);
-        Assert.Contains("all session messages across all generations", logged);
+        Assert.Contains("across all generations", logged);
         await using var verification = services.CreateAsyncScope();
         var saved = verification.ServiceProvider.GetRequiredService<EirRequestDbContext>();
         Assert.False(await saved.Requests.AnyAsync(request => request.SessionId == sessionId));

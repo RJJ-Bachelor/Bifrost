@@ -18,6 +18,8 @@ using Shared.Infrastructure.Persistence.UnitOfWork;
 using Npgsql;
 using Shared.Infrastructure.Persistence;
 using System.Data.Common;
+using EirService.Contracts.KnowledgeBase.DeleteSessionData;
+using FastEndpoints;
 
 namespace EirService.KnowledgeBase.Infrastructure;
 
@@ -31,6 +33,8 @@ public static class DependencyInjection
         services.AddDbContext<EirKnowledgeBaseDbContext>((provider, options) => options.UseNpgsql(provider.GetRequiredKeyedService<DbDataSource>("eir"),
             postgres => postgres.MigrationsHistoryTable("__EFMigrationsHistory", "knowledgebase")));
         services.AddScoped<IFaqRepository, FaqRepository>();
+        services.AddScoped<ICommandHandler<DeleteSessionFaqsCommand>, DeleteSessionFaqsCommandHandler>();
+        services.AddInternalCommand<DeleteSessionFaqsCommand>(EirModuleRoutes.DeleteSessionFaqs);
         services.AddUnitOfWork<IFaqRepository, EirKnowledgeBaseDbContext>();
         services.AddScoped<IUnitOfWork<IFaqRepository>, KnowledgeBaseUnitOfWork>();
         services.AddRabbitMqMessageBus(configuration);

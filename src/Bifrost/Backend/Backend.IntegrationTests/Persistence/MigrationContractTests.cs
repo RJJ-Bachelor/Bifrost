@@ -3,6 +3,7 @@ using EirService.KnowledgeBase.Infrastructure.Persistence;
 using EirService.Participants.Infrastructure.Persistence;
 using EirService.Sessions.Infrastructure.Persistence;
 using GnaService.Infrastructure.Persistence;
+using MimirService.Infrastructure.Persistence;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Migrations;
@@ -19,6 +20,7 @@ public sealed class MigrationContractTests
     [InlineData("helprequests", "HelpRequest", "RequestNumber")]
     [InlineData("knowledgebase", "FaqAnswer", "Question")]
     [InlineData("notifications", "notifications", "push_subscriptions")]
+    [InlineData("mimir", "requests", "deleted_sessions")]
     public void PostgreSqlUpgradeScriptIncludesEveryMigrationAndExpectedTables(
         string module, string table, string expectedColumnOrTable)
     {
@@ -44,6 +46,7 @@ public sealed class MigrationContractTests
     [InlineData("helprequests", "HelpRequest")]
     [InlineData("knowledgebase", "FaqAnswer")]
     [InlineData("notifications", "notifications")]
+    [InlineData("mimir", "requests")]
     public void PostgreSqlRollbackScriptReversesEntireMigrationHistory(string module, string table)
     {
         using var context = CreateContext(module);
@@ -65,6 +68,7 @@ public sealed class MigrationContractTests
     [InlineData("helprequests")]
     [InlineData("knowledgebase")]
     [InlineData("notifications")]
+    [InlineData("mimir")]
     public void SnapshotAndCurrentModelHaveMatchingTablesAndKeys(string module)
     {
         using var context = CreateContext(module);
@@ -93,6 +97,7 @@ public sealed class MigrationContractTests
         "helprequests" => new EirRequestDbContext(Options<EirRequestDbContext>()),
         "knowledgebase" => new EirKnowledgeBaseDbContext(Options<EirKnowledgeBaseDbContext>()),
         "notifications" => new GnaNotificationDbContext(Options<GnaNotificationDbContext>()),
+        "mimir" => new MimirRequestDbContext(Options<MimirRequestDbContext>()),
         _ => throw new ArgumentOutOfRangeException(nameof(module), module, "Unknown backend module.")
     };
 

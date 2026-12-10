@@ -109,6 +109,8 @@ public sealed class SessionUpdatedMessageHandlerTests
             return Task.FromResult((2, 1));
         }
 
+        public Task<bool> IsSessionDeletedAsync(Guid sessionId, CancellationToken cancellationToken) => Task.FromResult(false);
+
         public Task<bool> ExistsAsync(Guid id, CancellationToken cancellationToken) =>
             throw new NotSupportedException();
         public Task<IReadOnlyList<HelpRequest>> GetWaitingAsync(Guid sessionId, int generation, CancellationToken cancellationToken) =>

@@ -1,5 +1,7 @@
 using EirService.Contracts.HelpRequests.HandleSessionChange;
 using EirService.Contracts.Messaging;
+using EirService.Contracts.Participants.DeleteSessionData;
+using EirService.Contracts.KnowledgeBase.DeleteSessionData;
 using EirService.Sessions.Application.Features.Internal.Common;
 using Microsoft.Extensions.DependencyInjection;
 using EirService.Sessions.Domain.DomainEvents;
@@ -23,6 +25,10 @@ public sealed class SessionDeletedIntegrationEventUpgradeHandler(IServiceScopeFa
         notification.EnqueueIntegrationEvent(OutgoingMessage.Event(domainEvent.Id, integrationEvent,
             MessageRoutes.Sessions, MessageRoutes.SessionUpdated, domainEvent.DeletedAtUtc));
         notification.EnqueueModuleEvent(integrationEvent, EirModuleRoutes.SessionUpdated, domainEvent.DeletedAtUtc);
+        notification.EnqueueIntegrationEvent(OutgoingMessage.Internal(Guid.NewGuid(),
+            new DeleteSessionParticipantsCommand(domainEvent.SessionId), EirModuleRoutes.DeleteSessionParticipants));
+        notification.EnqueueIntegrationEvent(OutgoingMessage.Internal(Guid.NewGuid(),
+            new DeleteSessionFaqsCommand(domainEvent.SessionId), EirModuleRoutes.DeleteSessionFaqs));
         await SessionChangeNotifications.EnqueueAsync(scopeFactory, domainEvent.SessionId, domainEvent.Generation,
             "Deleted", notification.EnqueueIntegrationEvent, cancellationToken, domainEvent.Id, domainEvent.DeletedAtUtc);
     }
