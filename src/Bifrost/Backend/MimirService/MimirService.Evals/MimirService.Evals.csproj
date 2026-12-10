@@ -21,6 +21,7 @@
   <ItemGroup>
     <None Update="appsettings.json" CopyToOutputDirectory="PreserveNewest" />
     <None Update="generalization-cases.json" CopyToOutputDirectory="PreserveNewest" />
+    <None Update="holdout-cases.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>
