@@ -363,3 +363,12 @@ When evaluating Pull Requests, the AI Reviewer must verify:
 - Gna deletes a deleted session's stored notifications and their pending notification-delivery outbox rows (via `SessionChangedSubscriber` on `Deleted`) while preserving `push_subscriptions`, and `NotificationRepository` skips staging notifications for tombstoned sessions.
 - Mimir refuses late help requests and generalizations for deleted sessions (`IsSessionDeletedAsync` plus the trigger) and writes the session id into `deleted_sessions` when `DeleteSessionDataAsync` removes all data.
 - Gna's `NotificationOutboxDispatcher` now schedules retries with explicit backoff (`NextAttemptAtUtc`, `FailureCount`, `LastError`) and parks messages: malformed or structurally invalid delivery payloads are dead-lettered (`DeadLetteredAtUtc`) and are only retried after an explicit `Requeue`.
+
+---
+
+## Update 2026-12-10 (3)
+
+- `VarService` no longer defines the placeholder `scope2` API scope and the `interactive` client's allowed scopes are limited to `openid`, `profile`, `roles` and `Bifrost`, superseding §4.2.
+- Eir `KnowledgeBase` now drops `FaqAnsweredIntegrationEvent` deliveries whose session no longer exists, and its unit of work discards pending FAQ changes while retaining the inbox receipt so the delayed message is acknowledged as handled instead of retried.
+- All session-scoped Eir writers (Sessions generation changes/deletion, HelpRequests queue writes and reservations, KnowledgeBase FAQ writes, Participant joins) take the same shared `session-data` advisory lock first, and queue/join write concurrency is bounded to eight because domain handlers query other modules before the transaction commits.
+- Eir `Participants` now rejects joins for sessions that no longer exist, while identity-transfer codes remain user-scoped and therefore survive session deletion.
