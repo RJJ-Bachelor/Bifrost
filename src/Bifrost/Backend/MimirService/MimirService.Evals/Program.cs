@@ -42,8 +42,14 @@ catch (OptionsValidationException exception)
 
 var llmClient = host.Services.GetRequiredService<ILlmClient>();
 var deciderLogger = host.Services.GetRequiredService<ILogger<GeneralizationDecider>>();
+var casesPath = Path.Combine(AppContext.BaseDirectory, casesFile);
+if (!File.Exists(casesPath))
+{
+    Console.Error.WriteLine($"Case file '{casesFile}' was not found in {AppContext.BaseDirectory}. See README.md.");
+    return 1;
+}
 var cases = JsonSerializer.Deserialize<List<EvalCase>>(
-    File.ReadAllText(Path.Combine(AppContext.BaseDirectory, casesFile)),
+    File.ReadAllText(casesPath),
     new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
 
 var startedAt = DateTimeOffset.Now;
