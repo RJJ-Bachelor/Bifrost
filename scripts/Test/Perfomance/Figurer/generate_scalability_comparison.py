@@ -1,4 +1,4 @@
-"""Sammenlign normalbelastning mod worst-case spidsbelastning."""
+"""Sammenlign P95-svartider ved normalbelastning og worst-case spidsbelastning."""
 from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
@@ -56,7 +56,7 @@ ax.set_yticks(y)
 ax.set_yticklabels(metrics, fontsize=9.5)
 ax.set_xlim(0, 2.0)
 ax.set_xlabel("P95 Svartid (sekunder)", fontsize=9.5)
-ax.set_title("P95 Svartider: Skalerbarhed ved 10x forøgelse i anmodninger", 
+ax.set_title("P95 Svartider: Skalerbarhed ved 10x forøgelse i anmodninger",
              loc="left", fontsize=11, weight="bold", color=NAVY, pad=12)
 
 ax.legend(loc="upper right", frameon=False, fontsize=8.5)

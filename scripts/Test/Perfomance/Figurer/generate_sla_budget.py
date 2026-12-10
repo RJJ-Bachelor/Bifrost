@@ -1,4 +1,4 @@
-"""Generer et rent og lækkert SLA-budget diagram til rapporten."""
+"""Generer SLA-budgetudnyttelse for K1, K2 og K3 under spidsbelastning."""
 from pathlib import Path
 import matplotlib
 matplotlib.use("Agg")
@@ -60,7 +60,7 @@ ax.set_yticks(y_pos)
 ax.set_yticklabels(labels, fontsize=9)
 ax.set_xlim(0, 108)
 ax.set_xlabel("Udnyttelse af tilladt svartidsbudget (%)", fontsize=9.5)
-ax.set_title("SLA-budgetudnyttelse under spidsbelastning (Worst-case, N = 1.285)", 
+ax.set_title("SLA-budgetudnyttelse under spidsbelastning (Worst-case, N = 1.285)",
              loc="left", fontsize=11, weight="bold", color=NAVY, pad=15)
 
 ax.legend(loc="lower right", bbox_to_anchor=(1.0, -0.02), frameon=False, ncol=3, fontsize=8)

@@ -17,7 +17,6 @@ namespace VarService
             new ApiScope[]
             {
                 new ApiScope("Bifrost", "Eir API", new[] { JwtClaimTypes.Name, JwtClaimTypes.Role }),
-                new ApiScope("scope2"),
             };
 
         public static IEnumerable<ApiResource> ApiResources =>
@@ -66,7 +65,7 @@ namespace VarService
                     },
 
                     AllowOfflineAccess = true,
-                    AllowedScopes = { "openid", "profile", "roles", "Bifrost", "scope2" }
+                    AllowedScopes = { "openid", "profile", "roles", "Bifrost" }
                 },
             };
     }
